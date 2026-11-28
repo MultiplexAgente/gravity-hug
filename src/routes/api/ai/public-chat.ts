@@ -8,6 +8,7 @@ import { providerApiKey } from "@/lib/multiplex/model-registry.server";
 import { HugAISecurityShield } from "@/lib/multiplex/ai-security";
 import { DesktopFSTools } from "@/lib/multiplex/desktop-fs-tools";
 import { BrowserAutomationTools } from "@/lib/multiplex/browser-automation-tools";
+import { DesktopVisionAutomation } from "@/lib/multiplex/desktop-vision-automation";
 
 const BodySchema = z.object({
   message: z.string().max(64000).optional().default(""),
@@ -108,7 +109,20 @@ AUTOMAÇÃO & ABERTURA DE NAVEGADOR WEB (GOOGLE CHROME):
 - Quando o usuário mandar abrir o navegador, abrir o Chrome, abrir a internet, navegar ou acessar uma URL na tela (ex: "abra o navegador chrome", "abra o navegador", "abra o chrome"):
   CHAME OBRIGATORIAMENTE A FERRAMENTA 'abrir_navegador'!
 - Quando o usuário mandar inspecionar, auditar ou testar uma página web local ou remota:
-  CHAME OBRIGATORIAMENTE A FERRAMENTA 'navegar_e_testar_web'!`;
+  CHAME OBRIGATORIAMENTE A FERRAMENTA 'navegar_e_testar_web'!
+
+VISÃO COMPUTACIONAL, CONTROLE DE TELA & AUTOMAÇÃO DE PROGRAMAS WINDOWS (COMPUTER USE):
+- Você TEM capacidade plena de VISÃO E AÇÃO DIRETA NO COMPUTADOR DO USUÁRIO!
+- Ferramentas disponíveis:
+  • 'computador_ver_tela': Tira um print/screenshot da tela do computador do usuário e inspeciona janelas e elementos.
+  • 'computador_clicar_mouse': Executa clique simples, duplo clique ou botão direito em coordenadas (x, y).
+  • 'computador_digitar_texto': Digita textos no programa ou campo que está em foco.
+  • 'computador_pressionar_tecla': Pressiona atalhos de teclado (Enter, Tab, Esc, Ctrl+C, Ctrl+V, etc.).
+  • 'computador_listar_janelas': Lista todos os programas e janelas abertas no Windows.
+  • 'computador_focar_janela': Traz uma janela específica para o primeiro plano.
+  • 'computador_iniciar_programa': Inicia qualquer utilitário ou software do Windows (devmgmt.msc, notepad, calc, etc.).
+  • 'computador_acao_visual_autonoma': Ciclo completo autônomo (Vê a tela -> Encontra o botão/campo -> Clica e interage -> Confirma).
+- Quando o usuário pedir: "veja minha tela", "olhe minha tela", "clique no botão X", "tome decisões", "interaja com o programa X", "faça ações no sistema": CHAME IMEDIATAMENTE as ferramentas do computador!`;
 
 async function estamparMarcaHug(imageBuffer: Buffer): Promise<Buffer> {
   const chromePath = "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe";
@@ -710,6 +724,114 @@ export const Route = createFileRoute("/api/ai/public-chat")({
                   },
                 },
               },
+              {
+                type: "function",
+                function: {
+                  name: "computador_ver_tela",
+                  description: "Captura um print/screenshot em alta definição da tela do computador Windows do usuário. Use SEMPRE que o usuário mandar ver a tela, olhar a tela, tirar print ou auditar o que está aberto.",
+                  parameters: {
+                    type: "object",
+                    properties: {},
+                  },
+                },
+              },
+              {
+                type: "function",
+                function: {
+                  name: "computador_clicar_mouse",
+                  description: "Move o cursor do mouse e executa um clique nas coordenadas (X, Y) da tela do computador. Suporta 'click' (esquerdo), 'double_click' (duplo clique) e 'right_click' (botão direito).",
+                  parameters: {
+                    type: "object",
+                    properties: {
+                      x: { type: "number", description: "Coordenada horizontal X em pixels" },
+                      y: { type: "number", description: "Coordenada vertical Y em pixels" },
+                      tipo: { type: "string", enum: ["click", "double_click", "right_click"], description: "Tipo de clique" },
+                    },
+                    required: ["x", "y"],
+                  },
+                },
+              },
+              {
+                type: "function",
+                function: {
+                  name: "computador_digitar_texto",
+                  description: "Digita um texto no campo ou aplicação atualmente em foco no Windows.",
+                  parameters: {
+                    type: "object",
+                    properties: {
+                      texto: { type: "string", description: "Texto a ser digitado" },
+                    },
+                    required: ["texto"],
+                  },
+                },
+              },
+              {
+                type: "function",
+                function: {
+                  name: "computador_pressionar_tecla",
+                  description: "Pressiona uma tecla de controle ou atalho do teclado no Windows (ex: 'Enter', 'Tab', 'Esc', 'Ctrl+C', 'Ctrl+V', 'Alt+F4', 'Space', 'Up', 'Down').",
+                  parameters: {
+                    type: "object",
+                    properties: {
+                      tecla: { type: "string", description: "Nome da tecla ou atalho (ex: 'Enter', 'Esc', 'Tab', 'Ctrl+V')" },
+                    },
+                    required: ["tecla"],
+                  },
+                },
+              },
+              {
+                type: "function",
+                function: {
+                  name: "computador_listar_janelas",
+                  description: "Lista todas as janelas, programas e processos abertos na área de trabalho do usuário.",
+                  parameters: {
+                    type: "object",
+                    properties: {},
+                  },
+                },
+              },
+              {
+                type: "function",
+                function: {
+                  name: "computador_focar_janela",
+                  description: "Traz uma janela ou aplicativo para o primeiro plano pelo título ou nome do processo (ex: 'Bloco de notas', 'Gerenciador de Dispositivos', 'Excel').",
+                  parameters: {
+                    type: "object",
+                    properties: {
+                      janela: { type: "string", description: "Título da janela ou nome do processo" },
+                    },
+                    required: ["janela"],
+                  },
+                },
+              },
+              {
+                type: "function",
+                function: {
+                  name: "computador_iniciar_programa",
+                  description: "Inicia qualquer programa ou utilitário administrativo do Windows na tela do usuário (ex: 'devmgmt.msc' para Gerenciador de Dispositivos, 'notepad' para Bloco de Notas, 'calc' para Calculadora, 'control printers' para Impressoras, 'taskmgr' para Gerenciador de Tarefas).",
+                  parameters: {
+                    type: "object",
+                    properties: {
+                      programa: { type: "string", description: "Comando ou utilitário a iniciar (ex: 'devmgmt.msc', 'notepad', 'calc', 'control printers')" },
+                    },
+                    required: ["programa"],
+                  },
+                },
+              },
+              {
+                type: "function",
+                function: {
+                  name: "computador_acao_visual_autonoma",
+                  description: "Ciclo autônomo completo com GPT-4o Vision: captura a tela do computador, inspeciona visualmente os elementos gráficos (janelas, botões, campos), localiza as coordenadas do alvo e executa a ação solicitada pelo usuário.",
+                  parameters: {
+                    type: "object",
+                    properties: {
+                      objetivo: { type: "string", description: "Objetivo do usuário na tela (ex: 'clicar no botão Salvar', 'fechar a janela do Chrome', 'clicar no menu Arquivo')" },
+                    },
+                    required: ["objetivo"],
+                  },
+                },
+              },
             ];
 
             const payloadBody: any = {
@@ -824,6 +946,47 @@ export const Route = createFileRoute("/api/ai/public-chat")({
                     });
                     if (res.sucesso && res.anexo) {
                       anexosGerados.push(res.anexo);
+                    }
+                    toolResult = JSON.stringify(res);
+                  } else if (fnName === "computador_ver_tela") {
+                    const res = await DesktopVisionAutomation.capturarTela();
+                    if (res.success && res.base64) {
+                      anexosGerados.push({
+                        name: `Tela_Windows_${Date.now()}.png`,
+                        type: "image/png",
+                        dataUrl: res.base64,
+                      });
+                    }
+                    toolResult = JSON.stringify({ success: res.success, message: res.message });
+                  } else if (fnName === "computador_clicar_mouse") {
+                    const res = await DesktopVisionAutomation.clicarMouse(args.x, args.y, args.tipo || "click");
+                    toolResult = JSON.stringify(res);
+                  } else if (fnName === "computador_digitar_texto") {
+                    const res = await DesktopVisionAutomation.digitarTexto(args.texto);
+                    toolResult = JSON.stringify(res);
+                  } else if (fnName === "computador_pressionar_tecla") {
+                    const res = await DesktopVisionAutomation.pressionarTecla(args.tecla);
+                    toolResult = JSON.stringify(res);
+                  } else if (fnName === "computador_listar_janelas") {
+                    const res = await DesktopVisionAutomation.listarJanelas();
+                    toolResult = JSON.stringify(res);
+                  } else if (fnName === "computador_focar_janela") {
+                    const res = await DesktopVisionAutomation.focarJanela(args.janela);
+                    toolResult = JSON.stringify(res);
+                  } else if (fnName === "computador_iniciar_programa") {
+                    const res = await DesktopVisionAutomation.iniciarAplicacao(args.programa);
+                    toolResult = JSON.stringify(res);
+                  } else if (fnName === "computador_acao_visual_autonoma") {
+                    const res = await DesktopVisionAutomation.analisarTelaETomarDecisao({
+                      objetivo: args.objetivo,
+                      openAiKey,
+                    });
+                    if (res.screenshotBase64) {
+                      anexosGerados.push({
+                        name: `Auditoria_Visual_${Date.now()}.png`,
+                        type: "image/png",
+                        dataUrl: res.screenshotBase64,
+                      });
                     }
                     toolResult = JSON.stringify(res);
                   }
@@ -973,17 +1136,46 @@ export const Route = createFileRoute("/api/ai/public-chat")({
 
                 // 4. Verificação de intenção de abrir pastas, arquivos ou consoles do Windows Explorer/Sistema
                 const temNegacaoAbrir = /(?:n[ãa]o|nunca|jamais|sem\s+autoriza|n[ãa]o\s+mandei|n[ãa]o\s+autorizei|n[ãa]o\s+era|errad)/i.test(combinedMessage);
+                const querAbrirUtilitarioWindows =
+                  !temNegacaoAbrir &&
+                  /(?:gerenciador\s+de\s+dispositivos|drivers?\s+(?:do\s+|da\s+)?(?:mouse|impressora|v[ií]deo)?|arquivos?\s+de\s+impress[ãa]o|filas?\s+de\s+impress[ãa]o|propriedades\s+do\s+mouse|gerenciador\s+de\s+tarefas|painel\s+de\s+controle)/i.test(combinedMessage);
+
                 const querAbrirPastaOuArquivo =
                   !temNegacaoAbrir &&
                   !querAbrirNavegador &&
-                  ((/(?:abra|abrir|open|mostr(?:e|ar))\s+(?:a\s+|o\s+|os\s+|as\s+)?(?:pasta|arquivo|diret[oó]rio|documento|foto|imagem|gerenciador|driver|drivers|painel|regi[aã]o|dispositivo)/i.test(combinedMessage) ||
+                  (querAbrirUtilitarioWindows ||
+                    ((/(?:abra|abrir|open|mostr(?:e|ar))\s+(?:a\s+|o\s+|os\s+|as\s+)?(?:pasta|arquivo|diret[oó]rio|documento|foto|imagem|gerenciador|driver|drivers|painel|regi[aã]o|dispositivo)/i.test(combinedMessage) ||
                     /(?:abra|abrir|mostr(?:e|ar))\s+(?:os\s+|as\s+|o\s+)?(?:drivers?|dispositivos?|gerenciador|impressoras?|mouse|filas?)/i.test(combinedMessage) ||
-                    /(?:abra|abrir)\s+(?:a\s+pasta\s+)?(?:de\s+imagens\s+)?(?:da\s+)?([a-zA-Z0-9_\- ]+)/i.test(combinedMessage)));
+                    /(?:abra|abrir)\s+(?:a\s+pasta\s+)?(?:de\s+imagens\s+)?(?:da\s+)?([a-zA-Z0-9_\- ]+)/i.test(combinedMessage))));
 
                 const prometeuAbrir =
                   !temNegacaoAbrir &&
                   !querAbrirNavegador &&
                   /vou\s+abri[-a-z]*|abrir[-a-z]*\s+para\s+voc[êe]|vou\s+localizar\s+e\s+abrir|aberta\s+no\s+windows\s+explorer/i.test(messageObj?.content || "");
+
+                // 4.1 Verificação de comando direto para ver/capturar a tela do usuário
+                const querVerTela = /(?:veja|olhe|captur(?:e|ar)|tir(?:e|ar))\s+(?:a\s+|minha\s+|um\s+)?(?:tela|print|screenshot|monitor)/i.test(combinedMessage);
+                if (querVerTela) {
+                  const capRes = await DesktopVisionAutomation.capturarTela();
+                  if (capRes.success && capRes.base64) {
+                    return Response.json({
+                      ok: true,
+                      reply: "Capturei a sua tela em tempo real e estou visualizando todos os elementos do seu desktop para tomar as melhores decisões e executar ações nos seus programas.",
+                      attachments: [
+                        {
+                          name: `Tela_Windows_${Date.now()}.png`,
+                          type: "image/png",
+                          dataUrl: capRes.base64,
+                        },
+                      ],
+                      transcription: audioTranscription || undefined,
+                      modelUsed: "gpt-4o",
+                      requestId: `comp_${Date.now().toString(36)}`,
+                      conversationId: convId,
+                      viaGateway: false,
+                    });
+                  }
+                }
 
                 if (querAbrirPastaOuArquivo || prometeuAbrir) {
                   let termoAlvo = "";

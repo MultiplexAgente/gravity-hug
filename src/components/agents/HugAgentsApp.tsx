@@ -653,12 +653,13 @@ export function HugAgentsApp({ onLogout }: Props) {
               <button
                 type="button"
                 onClick={() => setModalCanaisAberto(true)}
-                className="w-full flex items-center gap-2.5 p-2 rounded-xl text-xs text-slate-400 hover:text-white hover:bg-white/[0.03] transition-colors mt-1"
+                className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs text-slate-300 hover:text-white hover:bg-white/[0.06] border border-white/[0.04] transition-all mt-1.5 group"
+                title="Configurar canais oficiais de atendimento"
               >
-                <div className="size-6 rounded-lg bg-teal-500/10 text-teal-400 flex items-center justify-center shrink-0">
+                <div className="size-5 rounded-md bg-teal-500/15 text-teal-400 flex items-center justify-center shrink-0 group-hover:bg-teal-500/25 transition-colors">
                   <Share2 className="size-3.5" />
                 </div>
-                <span className="font-medium text-[11px]">Canais (WhatsApp, Instagram, Facebook)</span>
+                <span className="font-medium text-xs truncate">Canais de Atendimento (WhatsApp, Instagram, Facebook)</span>
               </button>
             </div>
           )}

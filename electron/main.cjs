@@ -1,8 +1,60 @@
-const { app, BrowserWindow, shell } = require("electron");
+const { app, BrowserWindow, shell, desktopCapturer, screen } = require("electron");
 const path = require("path");
 const http = require("http");
 const fs = require("fs");
 const { spawn } = require("child_process");
+
+// Inicia servidor HTTP local de ponte para captura de tela e visão computacional (HUG Vision Bridge)
+function startVisionBridgeServer() {
+  const server = http.createServer(async (req, res) => {
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+
+    if (req.method === "OPTIONS") {
+      res.writeHead(200);
+      return res.end();
+    }
+
+    if (req.url === "/screenshot" && req.method === "GET") {
+      try {
+        const primary = screen.getPrimaryDisplay();
+        const { width, height } = primary.bounds;
+        const scale = primary.scaleFactor || 1;
+        const sources = await desktopCapturer.getSources({
+          types: ["screen"],
+          thumbnailSize: { width: Math.round(width * scale), height: Math.round(height * scale) },
+        });
+
+        if (sources && sources.length > 0) {
+          const pngBuffer = sources[0].thumbnail.toPNG();
+          const base64 = "data:image/png;base64," + pngBuffer.toString("base64");
+          res.writeHead(200, { "Content-Type": "application/json" });
+          return res.end(
+            JSON.stringify({
+              success: true,
+              base64,
+              message: "Tela do desktop capturada com sucesso em alta definição via Electron API.",
+            })
+          );
+        }
+
+        res.writeHead(500, { "Content-Type": "application/json" });
+        return res.end(JSON.stringify({ success: false, message: "Nenhum monitor localizado para captura." }));
+      } catch (err) {
+        res.writeHead(500, { "Content-Type": "application/json" });
+        return res.end(JSON.stringify({ success: false, message: err?.message || String(err) }));
+      }
+    }
+
+    res.writeHead(404, { "Content-Type": "application/json" });
+    res.end(JSON.stringify({ error: "Endpoint não encontrado no Vision Bridge." }));
+  });
+
+  server.listen(49152, "127.0.0.1", () => {
+    console.log("[HUG Vision Bridge] Servidor ativo em 127.0.0.1:49152");
+  });
+}
 
 // Desabilita aceleração por hardware para evitar tela preta por incompatibilidade de GPU no Windows
 app.disableHardwareAcceleration();
@@ -147,6 +199,7 @@ async function createWindow() {
 }
 
 app.whenReady().then(() => {
+  startVisionBridgeServer();
   createWindow();
 
   app.on("activate", () => {
