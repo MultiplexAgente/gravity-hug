@@ -9,6 +9,7 @@ import { HugAISecurityShield } from "@/lib/multiplex/ai-security";
 import { DesktopFSTools } from "@/lib/multiplex/desktop-fs-tools";
 import { BrowserAutomationTools } from "@/lib/multiplex/browser-automation-tools";
 import { DesktopVisionAutomation } from "@/lib/multiplex/desktop-vision-automation";
+import { FinancialMarketAnalyst } from "@/lib/multiplex/financial-market-analyst";
 
 const BodySchema = z.object({
   message: z.string().max(64000).optional().default(""),
@@ -122,7 +123,15 @@ VISÃO COMPUTACIONAL, CONTROLE DE TELA & AUTOMAÇÃO DE PROGRAMAS WINDOWS (COMPU
   • 'computador_focar_janela': Traz uma janela específica para o primeiro plano.
   • 'computador_iniciar_programa': Inicia qualquer utilitário ou software do Windows (devmgmt.msc, notepad, calc, etc.).
   • 'computador_acao_visual_autonoma': Ciclo completo autônomo (Vê a tela -> Encontra o botão/campo -> Clica e interage -> Confirma).
-- Quando o usuário pedir: "veja minha tela", "olhe minha tela", "clique no botão X", "tome decisões", "interaja com o programa X", "faça ações no sistema": CHAME IMEDIATAMENTE as ferramentas do computador!`;
+- Quando o usuário pedir: "veja minha tela", "olhe minha tela", "clique no botão X", "tome decisões", "interaja com o programa X", "faça ações no sistema": CHAME IMEDIATAMENTE as ferramentas do computador!
+
+ANÁLISE DE MERCADO FINANCEIRO, TRADING & TOMADA DE DECISÃO NA TELA:
+- Você TEM capacidade avançada para analisar gráficos financeiros, indicadores técnicos, notícias em tempo real e apoiar operações de compra e venda na tela do usuário!
+- Ferramentas disponíveis:
+  • 'analisar_mercado_financeiro': Inspeciona a tela com GPT-4o Vision, lê candlesticks, suportes/resistências, médias móveis, RSI/IFR, MACD, Bollinger, volume, busca notícias recentes do ativo e calcula a probabilidade matemática de acerto do setup com Stop Loss e Alvos definidos.
+  • 'executar_ordem_mercado_tela': Executa ordem de compra ou venda clicando no botão correspondente na tela da plataforma do usuário, respeitando a trava de probabilidade mínima de segurança.
+- Quando o usuário mandar analisar mercado, gráficos ou ativos (ex: "analise o gráfico", "veja os indicadores", "notícias do ativo", "tome decisão de compra ou venda na tela"):
+  CHAME OBRIGATORIAMENTE A FERRAMENTA 'analisar_mercado_financeiro'!`;
 
 async function estamparMarcaHug(imageBuffer: Buffer): Promise<Buffer> {
   const chromePath = "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe";
@@ -832,6 +841,38 @@ export const Route = createFileRoute("/api/ai/public-chat")({
                   },
                 },
               },
+              {
+                type: "function",
+                function: {
+                  name: "analisar_mercado_financeiro",
+                  description: "Analisa a tela da plataforma de trading (TradingView, ProfitChart, MetaTrader, Binance, etc.) com GPT-4o Vision, lê candlesticks, suportes, resistências, médias móveis, RSI/IFR, MACD, Bollinger e volume, busca notícias em tempo real e calcula a probabilidade matemática de acerto de compra ou venda.",
+                  parameters: {
+                    type: "object",
+                    properties: {
+                      ativo: { type: "string", description: "Código ou nome do ativo financeiro (ex: 'PETR4', 'VALE3', 'BTC', 'ETH', 'WIN', 'WDO', 'EURUSD', 'SP500')" },
+                    },
+                    required: ["ativo"],
+                  },
+                },
+              },
+              {
+                type: "function",
+                function: {
+                  name: "executar_ordem_mercado_tela",
+                  description: "Executa a ordem de COMPRA ou VENDA diretamente na boleta da plataforma do usuário clicando nas coordenadas do botão na tela, aplicando a trava de probabilidade mínima de segurança.",
+                  parameters: {
+                    type: "object",
+                    properties: {
+                      direcao: { type: "string", enum: ["COMPRA", "VENDA"], description: "Direção da ordem" },
+                      x: { type: "number", description: "Coordenada X do botão na tela" },
+                      y: { type: "number", description: "Coordenada Y do botão na tela" },
+                      probabilidade: { type: "number", description: "Probabilidade percentual calculada (ex: 78)" },
+                      limiteMinimo: { type: "number", description: "Limite mínimo aceitável de probabilidade para executar (padrão: 65)" },
+                    },
+                    required: ["direcao", "x", "y", "probabilidade"],
+                  },
+                },
+              },
             ];
 
             const payloadBody: any = {
@@ -988,6 +1029,20 @@ export const Route = createFileRoute("/api/ai/public-chat")({
                         dataUrl: res.screenshotBase64,
                       });
                     }
+                    toolResult = JSON.stringify(res);
+                  } else if (fnName === "analisar_mercado_financeiro") {
+                    const res = await FinancialMarketAnalyst.analisarGraficoNaTela({
+                      ativo: args.ativo || "ATIVO_GRAFICO",
+                      openAiKey,
+                    });
+                    toolResult = JSON.stringify(res);
+                  } else if (fnName === "executar_ordem_mercado_tela") {
+                    const res = await FinancialMarketAnalyst.executarDecisaoNaTela({
+                      direcao: args.direcao,
+                      coordenadas: { x: args.x, y: args.y },
+                      probabilidade: args.probabilidade,
+                      limiteMinimoProbabilidade: args.limiteMinimo,
+                    });
                     toolResult = JSON.stringify(res);
                   }
 

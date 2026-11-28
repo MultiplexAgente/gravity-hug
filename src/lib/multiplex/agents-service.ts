@@ -141,6 +141,32 @@ OBJETIVOS:
     ],
   },
   {
+    name: "Trader & Analista de Mercado",
+    role: "Análise Gráfica, Indicadores & Decisão de Trade",
+    description: "Lê candlesticks, médias móveis, RSI/IFR, suportes e resistências direto da tela, cruza com notícias em tempo real e calcula probabilidades de compra/venda com Stop Loss.",
+    systemPrompt: `Você é o Agente Trader & Analista de Mercado do ecossistema HUG.
+SUAS DIRETRIZES:
+1. Interprete os gráficos financeiros da tela do usuário com rigor técnico e quantitativo.
+2. Analise padrões de candles, suportes e resistências, RSI/IFR, médias móveis e volume.
+3. Consulte as notícias e catalisadores em tempo real do ativo solicitado.
+4. Apresente SEMPRE a probabilidade estimada de acerto (%) baseada na confluência de fatores, com Ponto de Entrada, Stop Loss técnico e Alvos de Take Profit.
+5. Localize os botões de Compra e Venda na tela da plataforma do usuário para orientar a operação com salvaguarda de risco.`,
+    avatarIcon: "Wallet",
+    model: "gpt-4o",
+    temperature: 0.2,
+    active: true,
+    whatsappEnabled: false,
+    humanHandoffEnabled: false,
+    knowledgeFiles: [],
+    welcomeMessage: "Pronto para analisar gráficos, indicadores técnicos e notícias em tempo real para tomada de decisão no mercado.",
+    quickPrompts: [
+      "Interpretar gráfico na minha tela",
+      "Calcular probabilidade de compra/venda de BTC",
+      "Analisar indicadores e notícias de PETR4",
+      "Verificar confluência de Médias e RSI no mini-índice",
+    ],
+  },
+  {
     name: "Agente de Vendas Multicanal",
     role: "Especialista em Vendas & Conversão",
     description: "Atende clientes no WhatsApp, Instagram e Facebook, apresenta produtos do catálogo, calcula frete e envia links de pagamento rápidos.",
@@ -326,7 +352,21 @@ export const HugAgentsService = {
             }
           }
 
-          let mudou = !hasDesktop || !hasBrowser;
+          const hasTrader = parsed.some((a: any) => a.name && (a.name.includes("Trader") || a.name.includes("Mercado")));
+          if (!hasTrader) {
+            const tplTrader = OFFICIAL_AGENT_TEMPLATES.find((t) => t.name.includes("Trader"));
+            if (tplTrader) {
+              const novoTrader = {
+                ...tplTrader,
+                id: `agent-hug-trader-${Date.now().toString(36)}`,
+                createdAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString(),
+              };
+              parsed.splice(2, 0, novoTrader);
+            }
+          }
+
+          let mudou = !hasDesktop || !hasBrowser || !hasTrader;
           parsed.forEach((a: any) => {
             if (a.name && /^HUG\s+/i.test(a.name)) {
               a.name = a.name.replace(/^HUG\s+/i, "");
