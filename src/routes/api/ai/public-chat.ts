@@ -10,6 +10,7 @@ import { DesktopFSTools } from "@/lib/multiplex/desktop-fs-tools";
 import { BrowserAutomationTools } from "@/lib/multiplex/browser-automation-tools";
 import { DesktopVisionAutomation } from "@/lib/multiplex/desktop-vision-automation";
 import { FinancialMarketAnalyst } from "@/lib/multiplex/financial-market-analyst";
+import { ToroTraderAutomation } from "@/lib/multiplex/toro-trader-automation";
 
 const BodySchema = z.object({
   message: z.string().max(64000).optional().default(""),
@@ -131,7 +132,17 @@ ANÁLISE DE MERCADO FINANCEIRO, TRADING & TOMADA DE DECISÃO NA TELA:
   • 'analisar_mercado_financeiro': Inspeciona a tela com GPT-4o Vision, lê candlesticks, suportes/resistências, médias móveis, RSI/IFR, MACD, Bollinger, volume, busca notícias recentes do ativo e calcula a probabilidade matemática de acerto do setup com Stop Loss e Alvos definidos.
   • 'executar_ordem_mercado_tela': Executa ordem de compra ou venda clicando no botão correspondente na tela da plataforma do usuário, respeitando a trava de probabilidade mínima de segurança.
 - Quando o usuário mandar analisar mercado, gráficos ou ativos (ex: "analise o gráfico", "veja os indicadores", "notícias do ativo", "tome decisão de compra ou venda na tela"):
-  CHAME OBRIGATORIAMENTE A FERRAMENTA 'analisar_mercado_financeiro'!`;
+  CHAME OBRIGATORIAMENTE A FERRAMENTA 'analisar_mercado_financeiro'!
+
+OPERAÇÃO & AUTOMAÇÃO DIRETA NO TORO TRADER (PROFITCHART NELOGICA):
+- Você TEM capacidade plena para interagir com o software Toro Trader (ProfitChart Nelogica) na tela:
+  • 'toro_comprar_mercado': Clica no botão verde 'Compra a Mercado' do Chart Trading / Boleta.
+  • 'toro_vender_mercado': Clica no botão vermelho 'Venda a Mercado' do Chart Trading / Boleta.
+  • 'toro_zerar_posicao': Clica no botão 'Zerar' / 'Cancelar Ordens + Zerar' (ou atalho oficial Ctrl+Z) para fechar todas as posições abertas.
+  • 'toro_mover_stop': Arrasta (drag-and-drop) a linha de Stop Loss (vermelha) ou Gain (verde) no gráfico para um novo patamar de preço.
+  • 'toro_escanear_tela': Mapeia visualmente a tela do Toro Trader, detecta botões, posição atual (comprado/vendido/zerado) e linhas de ordem.
+- Quando o usuário pedir para comprar, vender, zerar, fechar posições ou mover o stop/gain no Toro Trader:
+  CHAME IMEDIATAMENTE a ferramenta correspondente do Toro Trader!`;
 
 async function estamparMarcaHug(imageBuffer: Buffer): Promise<Buffer> {
   const chromePath = "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe";
@@ -873,6 +884,65 @@ export const Route = createFileRoute("/api/ai/public-chat")({
                   },
                 },
               },
+              {
+                type: "function",
+                function: {
+                  name: "toro_comprar_mercado",
+                  description: "Executa uma COMPRA A MERCADO no Toro Trader clicando no botão verde 'Compra Mercado' da boleta ou Chart Trading visível na tela.",
+                  parameters: {
+                    type: "object",
+                    properties: {},
+                  },
+                },
+              },
+              {
+                type: "function",
+                function: {
+                  name: "toro_vender_mercado",
+                  description: "Executa uma VENDA A MERCADO no Toro Trader clicando no botão vermelho 'Venda Mercado' da boleta ou Chart Trading visível na tela.",
+                  parameters: {
+                    type: "object",
+                    properties: {},
+                  },
+                },
+              },
+              {
+                type: "function",
+                function: {
+                  name: "toro_zerar_posicao",
+                  description: "Fecha/zera imediatamente todas as posições abertas e cancela ordens pendentes no Toro Trader clicando no botão Zerar ou usando o atalho oficial.",
+                  parameters: {
+                    type: "object",
+                    properties: {},
+                  },
+                },
+              },
+              {
+                type: "function",
+                function: {
+                  name: "toro_mover_stop",
+                  description: "Move a linha de Stop Loss ou Gain diretamente no gráfico do Toro Trader através de drag-and-drop com o mouse.",
+                  parameters: {
+                    type: "object",
+                    properties: {
+                      tipo: { type: "string", enum: ["loss", "gain"], description: "Tipo da ordem a mover: 'loss' para Stop Loss ou 'gain' para Take Profit/Gain" },
+                      deslocamentoPixelsY: { type: "number", description: "Deslocamento vertical em pixels (positivo para baixo, negativo para cima)" },
+                    },
+                    required: ["tipo"],
+                  },
+                },
+              },
+              {
+                type: "function",
+                function: {
+                  name: "toro_escanear_tela",
+                  description: "Mapeia visualmente a tela do Toro Trader com GPT-4o Vision, localizando botões de Compra, Venda, Zerar, status da posição atual e linhas de ordem no gráfico.",
+                  parameters: {
+                    type: "object",
+                    properties: {},
+                  },
+                },
+              },
             ];
 
             const payloadBody: any = {
@@ -1043,6 +1113,25 @@ export const Route = createFileRoute("/api/ai/public-chat")({
                       probabilidade: args.probabilidade,
                       limiteMinimoProbabilidade: args.limiteMinimo,
                     });
+                    toolResult = JSON.stringify(res);
+                  } else if (fnName === "toro_comprar_mercado") {
+                    const res = await ToroTraderAutomation.comprarMercado(openAiKey);
+                    toolResult = JSON.stringify(res);
+                  } else if (fnName === "toro_vender_mercado") {
+                    const res = await ToroTraderAutomation.venderMercado(openAiKey);
+                    toolResult = JSON.stringify(res);
+                  } else if (fnName === "toro_zerar_posicao") {
+                    const res = await ToroTraderAutomation.zerarPosicao(openAiKey);
+                    toolResult = JSON.stringify(res);
+                  } else if (fnName === "toro_mover_stop") {
+                    const res = await ToroTraderAutomation.moverStopLossOuGain({
+                      tipo: args.tipo || "loss",
+                      deslocamentoPixelsY: args.deslocamentoPixelsY,
+                      openAiKey,
+                    });
+                    toolResult = JSON.stringify(res);
+                  } else if (fnName === "toro_escanear_tela") {
+                    const res = await ToroTraderAutomation.escanearTelaToroTrader(openAiKey);
                     toolResult = JSON.stringify(res);
                   }
 
@@ -1230,6 +1319,77 @@ export const Route = createFileRoute("/api/ai/public-chat")({
                       viaGateway: false,
                     });
                   }
+                }
+
+                // 4.0 Comandos diretos de negociação no Toro Trader / ProfitChart
+                const querZerarToro = /(?:^|\b)(?:zer(?:e|ar)|fech(?:e|ar)\s+posi[çc][õo]es?|cancelar\s+ordens?|sair\s+do\s+trade)/i.test(combinedMessage);
+                if (querZerarToro) {
+                  const resZerar = await ToroTraderAutomation.zerarPosicao(openAiKey);
+                  return Response.json({
+                    ok: true,
+                    reply: resZerar.mensagem,
+                    transcription: audioTranscription || undefined,
+                    modelUsed: "gpt-4o",
+                    requestId: `comp_${Date.now().toString(36)}`,
+                    conversationId: convId,
+                    viaGateway: false,
+                  });
+                }
+
+                const querComprarToro = /(?:compr(?:e|ar)|abrir\s+compra)\s+(?:no\s+)?toro(?:\s+trader)?/i.test(combinedMessage);
+                if (querComprarToro) {
+                  const resCompra = await ToroTraderAutomation.comprarMercado(openAiKey);
+                  return Response.json({
+                    ok: true,
+                    reply: resCompra.mensagem,
+                    transcription: audioTranscription || undefined,
+                    modelUsed: "gpt-4o",
+                    requestId: `comp_${Date.now().toString(36)}`,
+                    conversationId: convId,
+                    viaGateway: false,
+                  });
+                }
+
+                const querVenderToro = /(?:vend(?:a|er)|abrir\s+venda)\s+(?:no\s+)?toro(?:\s+trader)?/i.test(combinedMessage);
+                if (querVenderToro) {
+                  const resVenda = await ToroTraderAutomation.venderMercado(openAiKey);
+                  return Response.json({
+                    ok: true,
+                    reply: resVenda.mensagem,
+                    transcription: audioTranscription || undefined,
+                    modelUsed: "gpt-4o",
+                    requestId: `comp_${Date.now().toString(36)}`,
+                    conversationId: convId,
+                    viaGateway: false,
+                  });
+                }
+
+                const querMoverStopToro = /(?:mov(?:a|er)|ajust(?:e|ar))\s+(?:o\s+)?stop(?:\s+loss)?/i.test(combinedMessage);
+                if (querMoverStopToro) {
+                  const resStop = await ToroTraderAutomation.moverStopLossOuGain({ tipo: "loss", openAiKey });
+                  return Response.json({
+                    ok: true,
+                    reply: resStop.mensagem,
+                    transcription: audioTranscription || undefined,
+                    modelUsed: "gpt-4o",
+                    requestId: `comp_${Date.now().toString(36)}`,
+                    conversationId: convId,
+                    viaGateway: false,
+                  });
+                }
+
+                const querMoverGainToro = /(?:mov(?:a|er)|ajust(?:e|ar))\s+(?:o\s+)?(?:gain|take\s+profit)/i.test(combinedMessage);
+                if (querMoverGainToro) {
+                  const resGain = await ToroTraderAutomation.moverStopLossOuGain({ tipo: "gain", openAiKey });
+                  return Response.json({
+                    ok: true,
+                    reply: resGain.mensagem,
+                    transcription: audioTranscription || undefined,
+                    modelUsed: "gpt-4o",
+                    requestId: `comp_${Date.now().toString(36)}`,
+                    conversationId: convId,
+                    viaGateway: false,
+                  });
                 }
 
                 if (querAbrirPastaOuArquivo || prometeuAbrir) {

@@ -239,6 +239,84 @@ Write-Output "OK"
   }
 
   /**
+   * 2.1 Arrasa o mouse de uma coordenada (X1, Y1) até (X2, Y2) - Drag and Drop
+   * Essencial para arrastar linhas de Stop Loss e Gain no Toro Trader / ProfitChart.
+   */
+  public static async arrastarMouse(
+    origemX: number,
+    origemY: number,
+    destinoX: number,
+    destinoY: number,
+    passos: number = 20
+  ): Promise<ComputerActionResult> {
+    const tempDir = "D:\\Desenvolvimento\\Projetos";
+    const tempScript = path.join(tempDir, `_hug_drag_${Date.now()}.ps1`);
+
+    const psCode = `
+$sig = @"
+using System;
+using System.Runtime.InteropServices;
+
+public class MouseDragger {
+    [DllImport("user32.dll")]
+    public static extern bool SetCursorPos(int X, int Y);
+
+    [DllImport("user32.dll")]
+    public static extern void mouse_event(uint dwFlags, uint dx, uint dy, uint dwData, int dwExtraInfo);
+
+    public const uint MOUSEEVENTF_LEFTDOWN = 0x0002;
+    public const uint MOUSEEVENTF_LEFTUP   = 0x0004;
+
+    public static void DragDrop(int x1, int y1, int x2, int y2, int steps) {
+        SetCursorPos(x1, y1);
+        System.Threading.Thread.Sleep(80);
+        mouse_event(MOUSEEVENTF_LEFTDOWN, 0, 0, 0, 0);
+        System.Threading.Thread.Sleep(100);
+
+        for (int i = 1; i <= steps; i++) {
+            int curX = x1 + (x2 - x1) * i / steps;
+            int curY = y1 + (y2 - y1) * i / steps;
+            SetCursorPos(curX, curY);
+            System.Threading.Thread.Sleep(15);
+        }
+
+        System.Threading.Thread.Sleep(120);
+        mouse_event(MOUSEEVENTF_LEFTUP, 0, 0, 0, 0);
+        System.Threading.Thread.Sleep(80);
+    }
+}
+"@
+
+Add-Type -TypeDefinition $sig
+[MouseDragger]::DragDrop(${Math.round(origemX)}, ${Math.round(origemY)}, ${Math.round(destinoX)}, ${Math.round(destinoY)}, ${Math.max(10, passos)})
+Write-Output "OK"
+`;
+
+    try {
+      if (!fs.existsSync(tempDir)) fs.mkdirSync(tempDir, { recursive: true });
+      fs.writeFileSync(tempScript, psCode, "utf8");
+
+      await execAsync(`powershell.exe -NoProfile -ExecutionPolicy Bypass -File "${tempScript}"`, { timeout: 12000 });
+      try { fs.unlinkSync(tempScript); } catch {}
+
+      return {
+        success: true,
+        action: "drag_and_drop",
+        message: `Arrasto de mouse concluído com sucesso de (${origemX}, ${origemY}) para (${destinoX}, ${destinoY}).`,
+        data: { origemX, origemY, destinoX, destinoY },
+      };
+    } catch (err: any) {
+      try { if (fs.existsSync(tempScript)) fs.unlinkSync(tempScript); } catch {}
+      return {
+        success: false,
+        action: "drag_and_drop",
+        message: `Falha ao arrastar mouse na tela: ${err?.message}`,
+        error: err?.message,
+      };
+    }
+  }
+
+  /**
    * 3. Digita texto no campo em foco no Windows usando SendKeys.
    */
   public static async digitarTexto(texto: string): Promise<ComputerActionResult> {
