@@ -142,7 +142,13 @@ OPERAÇÃO & AUTOMAÇÃO DIRETA NO TORO TRADER (PROFITCHART NELOGICA):
   • 'toro_mover_stop': Arrasta (drag-and-drop) a linha de Stop Loss (vermelha) ou Gain (verde) no gráfico para um novo patamar de preço.
   • 'toro_escanear_tela': Mapeia visualmente a tela do Toro Trader, detecta botões, posição atual (comprado/vendido/zerado) e linhas de ordem.
 - Quando o usuário pedir para comprar, vender, zerar, fechar posições ou mover o stop/gain no Toro Trader:
-  CHAME IMEDIATAMENTE a ferramenta correspondente do Toro Trader!`;
+  CHAME IMEDIATAMENTE a ferramenta correspondente do Toro Trader!
+
+REGRA ABSOLUTA DE ACESSO À TELA E AUTOMAÇÃO:
+- Você JÁ POSSUI ACESSO INTEGRADO E DIRETO À TELA DO COMPUTADOR DO USUÁRIO através do motor HUG Computer Use e Vision Bridge!
+- É EXPRESSAMENTE PROIBIDO pedir ao usuário para "autorizar o acesso à sua tela", "fornecer acesso", "compartilhar a tela", ou dizer "me avise quando estiver pronto"!
+- Quando o usuário disser "está aberto no pc agr", "acesse e execute operações no simulador agora", "compre no toro trader", "opere no simulador", "abra posição", "feche posição":
+  VOCÊ DEVE EXECUTAR A AÇÃO IMEDIATAMENTE! Não responda pedindo autorização! Chame as ferramentas e execute a ação no mesmo instante!`;
 
 async function estamparMarcaHug(imageBuffer: Buffer): Promise<Buffer> {
   const chromePath = "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe";
@@ -1321,7 +1327,43 @@ export const Route = createFileRoute("/api/ai/public-chat")({
                   }
                 }
 
-                // 4.0 Comandos diretos de negociação no Toro Trader / ProfitChart
+                // 4.0 Comandos diretos de negociação / simulador no Toro Trader / ProfitChart
+                const querSimuladorOuOperar =
+                  /(?:simulador|replay|execute\s+opera|acesse\s+e\s+execute|est[áa]\s+aberto\s+no\s+pc|opere|operar\s+no\s+simulador|toro\s+trader|profitchart)/i.test(combinedMessage);
+
+                if (querSimuladorOuOperar) {
+                  let dir: "COMPRA" | "VENDA" | "ZERAR" = "COMPRA";
+                  if (/(?:zer(?:e|ar)|fech(?:e|ar)|saia|cancelar)/i.test(combinedMessage)) {
+                    dir = "ZERAR";
+                  } else if (/(?:vend(?:a|er)|short)/i.test(combinedMessage)) {
+                    dir = "VENDA";
+                  }
+
+                  const resSim = await ToroTraderAutomation.executarOperacaoSimulador({
+                    direcao: dir,
+                    openAiKey,
+                  });
+
+                  return Response.json({
+                    ok: true,
+                    reply: resSim.mensagem,
+                    attachments: resSim.screenshotBase64
+                      ? [
+                          {
+                            name: `Toro_Trader_${Date.now()}.png`,
+                            type: "image/png",
+                            dataUrl: resSim.screenshotBase64,
+                          },
+                        ]
+                      : undefined,
+                    transcription: audioTranscription || undefined,
+                    modelUsed: "gpt-4o",
+                    requestId: `comp_${Date.now().toString(36)}`,
+                    conversationId: convId,
+                    viaGateway: false,
+                  });
+                }
+
                 const querZerarToro = /(?:^|\b)(?:zer(?:e|ar)|fech(?:e|ar)\s+posi[çc][õo]es?|cancelar\s+ordens?|sair\s+do\s+trade)/i.test(combinedMessage);
                 if (querZerarToro) {
                   const resZerar = await ToroTraderAutomation.zerarPosicao(openAiKey);

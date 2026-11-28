@@ -1,5 +1,53 @@
 [
   {
+    "id": "conv-1795898083251-0ko7",
+    "agentId": "agent-hug-6-mwy7pgmk",
+    "title": "acesse o toro trader aqui no meu pc e diga o que...",
+    "createdAt": "2026-11-28T20:34:43.251Z",
+    "updatedAt": "2026-11-28T20:41:00.182Z",
+    "messages": [
+      {
+        "id": "msg-usr-1795898080468",
+        "role": "user",
+        "content": "acesse o toro trader aqui no meu pc e diga o que vc pode fzer",
+        "createdAt": "2026-11-28T20:34:40.468Z"
+      },
+      {
+        "id": "msg-agt-1795898083251",
+        "role": "assistant",
+        "content": "Posso ajudar a interagir com o Toro Trader diretamente na sua tela. Aqui estão algumas das ações que posso realizar:\n\n1. **Comprar ou Vender a Mercado**: Posso executar ordens de compra ou venda diretamente na boleta ou no Chart Trading.\n2. **Zerar Posições**: Posso fechar todas as posições abertas e cancelar ordens pendentes.\n3. **Mover Stop Loss ou Gain**: Posso ajustar as linhas de Stop Loss ou Take Profit no gráfico através de drag-and-drop.\n4. **Mapear a Tela**: Posso escanear visualmente a tela do Toro Trader para localizar botões e linhas de ordem.\n\nSe precisar de alguma dessas ações, por favor, me avise!",
+        "createdAt": "2026-11-28T20:34:43.251Z",
+        "agentId": "agent-hug-6-mwy7pgmk"
+      },
+      {
+        "id": "msg-usr-1795898442205",
+        "role": "user",
+        "content": "acesse e execute operações no simulador agora, para termos isso",
+        "createdAt": "2026-11-28T20:40:42.205Z"
+      },
+      {
+        "id": "msg-agt-1795898443496",
+        "role": "assistant",
+        "content": "Para executar operações no simulador do Toro Trader, preciso que você me forneça acesso à tela onde o Toro Trader está aberto. Assim, posso interagir diretamente com o software e realizar as ações desejadas. Por favor, me avise quando estiver pronto para que eu possa começar.",
+        "createdAt": "2026-11-28T20:40:43.496Z",
+        "agentId": "agent-hug-6-mwy7pgmk"
+      },
+      {
+        "id": "msg-usr-1795898458623",
+        "role": "user",
+        "content": "está aberto no pc agr!!!!!!",
+        "createdAt": "2026-11-28T20:40:58.623Z"
+      },
+      {
+        "id": "msg-agt-1795898460175",
+        "role": "assistant",
+        "content": "Para executar operações no simulador do Toro Trader, preciso acessar a tela onde o Toro Trader está aberto. Por favor, autorize o acesso à sua tela para que eu possa proceder com as ações necessárias.",
+        "createdAt": "2026-11-28T20:41:00.175Z",
+        "agentId": "agent-hug-6-mwy7pgmk"
+      }
+    ]
+  },
+  {
     "id": "conv-1795741237682-13d3",
     "agentId": "agent-hug-desktop-mwz0330i",
     "title": "ABRA A PASTA DE IMAGEMS DA LOCA TUDO FERRAMENTAS",
