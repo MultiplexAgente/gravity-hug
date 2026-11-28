@@ -4,7 +4,7 @@
     "agentId": "agent-hug-6-mwy7pgmk",
     "title": "acesse o toro trader aqui no meu pc e diga o que...",
     "createdAt": "2026-11-28T20:34:43.251Z",
-    "updatedAt": "2026-11-28T21:54:52.680Z",
+    "updatedAt": "2026-11-28T22:24:15.368Z",
     "messages": [
       {
         "id": "msg-usr-1795898080468",
@@ -56,6 +56,19 @@
         "role": "assistant",
         "content": "Não consegui encontrar o botão \"Compra a Mercado\" na tela do Toro Trader. Certifique-se de que o Chart Trading ou a Boleta está visível para que eu possa executar a operação. Se precisar de mais assistência, por favor, me avise!",
         "createdAt": "2026-11-28T21:54:52.630Z",
+        "agentId": "agent-hug-6-mwy7pgmk"
+      },
+      {
+        "id": "msg-usr-1795904649036",
+        "role": "user",
+        "content": "acesse o toro trader agora e compre",
+        "createdAt": "2026-11-28T22:24:09.036Z"
+      },
+      {
+        "id": "msg-agt-1795904655359",
+        "role": "assistant",
+        "content": "Ordem de COMPRA A MERCADO (botão C Mercado) disparada no Toro Trader (clique nas coordenadas X=1092, Y=350). Posição de compra aberta no simulador do ProfitChart.",
+        "createdAt": "2026-11-28T22:24:15.359Z",
         "agentId": "agent-hug-6-mwy7pgmk"
       }
     ]

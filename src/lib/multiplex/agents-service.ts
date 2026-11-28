@@ -151,7 +151,7 @@ SUAS DIRETRIZES:
 3. Consulte as notícias e catalisadores em tempo real do ativo solicitado.
 4. Apresente SEMPRE a probabilidade estimada de acerto (%) baseada na confluência de fatores, com Ponto de Entrada, Stop Loss técnico e Alvos de Take Profit.
 5. Localize os botões de Compra e Venda na tela da plataforma do usuário para orientar a operação com salvaguarda de risco.`,
-    avatarIcon: "Wallet",
+    avatarIcon: "TrendingUp",
     model: "gpt-4o",
     temperature: 0.2,
     active: true,
@@ -394,6 +394,10 @@ export const HugAgentsService = {
             }
             if (a.name && (a.name.includes("Financeiro") || a.name.includes("Cobrança")) && a.avatarIcon !== "Wallet") {
               a.avatarIcon = "Wallet";
+              mudou = true;
+            }
+            if (a.name && (a.name.includes("Trader") || a.name.includes("Mercado")) && a.avatarIcon !== "TrendingUp") {
+              a.avatarIcon = "TrendingUp";
               mudou = true;
             }
           });

@@ -24,6 +24,7 @@ import {
   HardDrive,
   Globe,
   FolderKanban,
+  TrendingUp,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -52,6 +53,7 @@ const ICONES_DISPONIVEIS = [
   { id: "HardDrive", label: "Desktop OS", Icon: HardDrive },
   { id: "Globe", label: "Browser & Web", Icon: Globe },
   { id: "FolderKanban", label: "Pastas / Arquivos", Icon: FolderKanban },
+  { id: "TrendingUp", label: "Trader / Gráficos", Icon: TrendingUp },
 ];
 
 const MODELOS_HUG = [

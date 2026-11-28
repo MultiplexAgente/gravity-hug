@@ -40,6 +40,7 @@ import {
   Share2,
   Instagram,
   Facebook,
+  TrendingUp,
 } from "lucide-react";
 import hugLogo from "@/assets/hug-icon.jpg";
 import { Button } from "@/components/ui/button";
@@ -76,6 +77,7 @@ const ICON_MAP: Record<string, any> = {
   Search,
   Move,
   Share2,
+  TrendingUp,
 };
 
 export function HugAgentsApp({ onLogout }: Props) {
@@ -768,8 +770,8 @@ export function HugAgentsApp({ onLogout }: Props) {
                   className={`flex gap-3 sm:gap-4 ${isUser ? "justify-end" : "justify-start"}`}
                 >
                   {!isUser && (
-                    <div className="size-7 rounded-full bg-white/[0.08] border border-white/[0.12] flex items-center justify-center text-slate-200 shrink-0 mt-0.5 shadow-sm">
-                      <ActiveIcon className="size-3.5" />
+                    <div className="size-8 rounded-full overflow-hidden shrink-0 mt-0.5 border border-white/[0.12] bg-[#070b12] flex items-center justify-center p-1 shadow-sm">
+                      <img src="/hug-atom-icon.png" alt="HUG" className="size-full object-contain" />
                     </div>
                   )}
 
