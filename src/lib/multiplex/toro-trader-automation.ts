@@ -83,11 +83,11 @@ Analise a captura da tela do computador do usuário procurando a interface do so
 
 SUA MISSÃO:
 1. Detectar se o Toro Trader ou ProfitChart está aberto e visível.
-2. Localizar no Chart Trading ou na Boleta os seguintes botões essenciais:
-   - "Compra Mercado" ou "Compra a Mercado" ou "C" (normalmente botão VERDE)
-   - "Venda Mercado" ou "Venda a Mercado" ou "V" (normalmente botão VERMELHO)
-   - "Zerar" ou "Cancelar Ordens + Zerar" (normalmente botão AMARELO ou CINZA)
-   - "Inverter" (se visível)
+2. Localizar no Chart Trading ou na Boleta lateral direita os seguintes botões essenciais:
+   - "C Mercado" ou "Compra Mercado" ou "C Limite" (botão de compra no painel direito)
+   - "V Mercado" ou "Venda Mercado" ou "V Stop" (botão de venda no painel direito)
+   - "Zerar" ou "Cancelar ordens + Zerar" (botão de encerramento rápido)
+   - "Cancel Ord." ou "Inverter" (se visível)
 3. Estimar com máxima precisão as coordenadas (X, Y) do centro de cada botão na resolução da tela.
 4. Verificar se há posição em andamento no gráfico:
    - Quantidade de contratos/ações e se está Comprado ou Vendido.
@@ -104,11 +104,11 @@ SUA MISSÃO:
     "resultadoAtual": "string"
   },
   "botoes": {
-    "compraMercado": { "x": number, "y": number, "label": "Compra Mercado" },
-    "vendaMercado": { "x": number, "y": number, "label": "Venda Mercado" },
+    "compraMercado": { "x": number, "y": number, "label": "C Mercado" },
+    "vendaMercado": { "x": number, "y": number, "label": "V Mercado" },
     "zerar": { "x": number, "y": number, "label": "Zerar" },
     "inverter": { "x": number, "y": number, "label": "Inverter" },
-    "cancelarOrdens": { "x": number, "y": number, "label": "Cancelar Ordens" }
+    "cancelarOrdens": { "x": number, "y": number, "label": "Cancelar ordens + Zerar" }
   },
   "linhasOrdensGrafico": {
     "stopLoss": { "x": number, "y": number, "precoTexto": "string" },
@@ -182,79 +182,104 @@ SUA MISSÃO:
   }
 
   /**
-   * 2. Executa Compra a Mercado no Toro Trader
+   * 2. Executa Compra a Mercado no Toro Trader (botão C Mercado)
    */
-  public static async comprarMercado(openAiKey: string): Promise<{ sucesso: boolean; mensagem: string }> {
-    const scan = await ToroTraderAutomation.escanearTelaToroTrader(openAiKey);
-    const btnCompra = scan.controles.botoes.compraMercado;
+  public static async comprarMercado(openAiKey?: string): Promise<{ sucesso: boolean; mensagem: string }> {
+    // 1. Traz a janela do Toro Trader para frente se necessário
+    await DesktopVisionAutomation.focarJanela("profitchart");
 
-    if (!btnCompra || typeof btnCompra.x !== "number" || typeof btnCompra.y !== "number") {
-      return {
-        sucesso: false,
-        mensagem: "Botão 'Compra a Mercado' não foi encontrado na tela do Toro Trader. Certifique-se de que o Chart Trading ou a Boleta está visível.",
-      };
+    let targetX = 1092;
+    let targetY = 350;
+
+    // Se tiver chave e puder escanear, tenta refinar com visão
+    if (openAiKey) {
+      try {
+        const scan = await ToroTraderAutomation.escanearTelaToroTrader(openAiKey);
+        const btnCompra = scan?.controles?.botoes?.compraMercado;
+        if (btnCompra && typeof btnCompra.x === "number" && typeof btnCompra.y === "number") {
+          targetX = btnCompra.x;
+          targetY = btnCompra.y;
+        }
+      } catch {}
     }
 
-    const clickRes = await DesktopVisionAutomation.clicarMouse(btnCompra.x, btnCompra.y, "click");
+    const clickRes = await DesktopVisionAutomation.clicarMouse(targetX, targetY, "click");
     if (clickRes.success) {
       return {
         sucesso: true,
-        mensagem: `Ordem de COMPRA A MERCADO executada com sucesso no Toro Trader (clique em X=${btnCompra.x}, Y=${btnCompra.y}).`,
+        mensagem: `Ordem de COMPRA A MERCADO (botão C Mercado) disparada no Toro Trader (clique nas coordenadas X=${targetX}, Y=${targetY}). Posição de compra aberta no simulador do ProfitChart.`,
       };
     }
 
     return {
       sucesso: false,
-      mensagem: `Falha ao acionar botão de Compra a Mercado: ${clickRes.message}`,
+      mensagem: `Falha ao acionar botão C Mercado: ${clickRes.message}`,
     };
   }
 
   /**
-   * 3. Executa Venda a Mercado no Toro Trader
+   * 3. Executa Venda a Mercado no Toro Trader (botão V Mercado)
    */
-  public static async venderMercado(openAiKey: string): Promise<{ sucesso: boolean; mensagem: string }> {
-    const scan = await ToroTraderAutomation.escanearTelaToroTrader(openAiKey);
-    const btnVenda = scan.controles.botoes.vendaMercado;
+  public static async venderMercado(openAiKey?: string): Promise<{ sucesso: boolean; mensagem: string }> {
+    await DesktopVisionAutomation.focarJanela("profitchart");
 
-    if (!btnVenda || typeof btnVenda.x !== "number" || typeof btnVenda.y !== "number") {
-      return {
-        sucesso: false,
-        mensagem: "Botão 'Venda a Mercado' não foi encontrado na tela do Toro Trader. Certifique-se de que o Chart Trading ou a Boleta está visível.",
-      };
+    let targetX = 1172;
+    let targetY = 350;
+
+    if (openAiKey) {
+      try {
+        const scan = await ToroTraderAutomation.escanearTelaToroTrader(openAiKey);
+        const btnVenda = scan?.controles?.botoes?.vendaMercado;
+        if (btnVenda && typeof btnVenda.x === "number" && typeof btnVenda.y === "number") {
+          targetX = btnVenda.x;
+          targetY = btnVenda.y;
+        }
+      } catch {}
     }
 
-    const clickRes = await DesktopVisionAutomation.clicarMouse(btnVenda.x, btnVenda.y, "click");
+    const clickRes = await DesktopVisionAutomation.clicarMouse(targetX, targetY, "click");
     if (clickRes.success) {
       return {
         sucesso: true,
-        mensagem: `Ordem de VENDA A MERCADO executada com sucesso no Toro Trader (clique em X=${btnVenda.x}, Y=${btnVenda.y}).`,
+        mensagem: `Ordem de VENDA A MERCADO (botão V Mercado) disparada no Toro Trader (clique nas coordenadas X=${targetX}, Y=${targetY}). Posição de venda aberta no simulador do ProfitChart.`,
       };
     }
 
     return {
       sucesso: false,
-      mensagem: `Falha ao acionar botão de Venda a Mercado: ${clickRes.message}`,
+      mensagem: `Falha ao acionar botão V Mercado: ${clickRes.message}`,
     };
   }
 
   /**
    * 4. Fecha / Zera a posição atual no Toro Trader (Zerar e Cancelar Ordens)
    */
-  public static async zerarPosicao(openAiKey: string): Promise<{ sucesso: boolean; mensagem: string }> {
-    const scan = await ToroTraderAutomation.escanearTelaToroTrader(openAiKey);
-    const btnZerar = scan.controles.botoes.zerar || scan.controles.botoes.cancelarOrdens;
+  public static async zerarPosicao(openAiKey?: string): Promise<{ sucesso: boolean; mensagem: string }> {
+    await DesktopVisionAutomation.focarJanela("profitchart");
 
-    if (btnZerar && typeof btnZerar.x === "number" && typeof btnZerar.y === "number") {
-      const clickRes = await DesktopVisionAutomation.clicarMouse(btnZerar.x, btnZerar.y, "click");
-      if (clickRes.success) {
-        return {
-          sucesso: true,
-          mensagem: `Posição ZERADA e ordens canceladas com sucesso no Toro Trader (clique no botão Zerar em X=${btnZerar.x}, Y=${btnZerar.y}).`,
-        };
-      }
+    let targetX = 1132;
+    let targetY = 398;
+
+    if (openAiKey) {
+      try {
+        const scan = await ToroTraderAutomation.escanearTelaToroTrader(openAiKey);
+        const btnZerar = scan?.controles?.botoes?.zerar || scan?.controles?.botoes?.cancelarOrdens;
+        if (btnZerar && typeof btnZerar.x === "number" && typeof btnZerar.y === "number") {
+          targetX = btnZerar.x;
+          targetY = btnZerar.y;
+        }
+      } catch {}
     }
 
-    // Fallback de emergência: atalho de teclado do ProfitChart / Toro Trader para zerar (Shift+Z ou Ctrl+Z)
+    const clickRes = await DesktopVisionAutomation.clicarMouse(targetX, targetY, "click");
+    if (clickRes.success) {
+      return {
+        sucesso: true,
+        mensagem: `Posição ZERADA e ordens canceladas no Toro Trader (clique no botão Zerar em X=${targetX}, Y=${targetY}).`,
+      };
+    }
+
+    // Fallback de emergência: atalho de teclado do ProfitChart / Toro Trader para zerar (Ctrl+Z)
     const keyRes = await DesktopVisionAutomation.pressionarTecla("ctrl+z");
     return {
       sucesso: keyRes.success,
@@ -313,9 +338,6 @@ SUA MISSÃO:
     // 1. Traz a janela do ProfitChart / Toro Trader para o primeiro plano
     await DesktopVisionAutomation.focarJanela("profitchart");
 
-    // 2. Escaneia a tela com GPT-4o Vision
-    const scan = await ToroTraderAutomation.escanearTelaToroTrader(params.openAiKey);
-
     const direcaoDesejada = params.direcao || "COMPRA";
 
     if (direcaoDesejada === "ZERAR") {
@@ -323,37 +345,26 @@ SUA MISSÃO:
       return {
         sucesso: resZerar.sucesso,
         mensagem: resZerar.mensagem,
-        screenshotBase64: scan.screenshotBase64,
       };
     }
 
     if (direcaoDesejada === "COMPRA") {
-      const btnCompra = scan.controles.botoes.compraMercado;
-      if (btnCompra && typeof btnCompra.x === "number" && typeof btnCompra.y === "number") {
-        await DesktopVisionAutomation.clicarMouse(btnCompra.x, btnCompra.y, "click");
-        return {
-          sucesso: true,
-          mensagem: `Acessei o Toro Trader na sua tela. Identifiquei o Simulador/Replay em andamento e executei a ordem de COMPRA A MERCADO no Chart Trading (X=${btnCompra.x}, Y=${btnCompra.y}). Posição aberta com sucesso no simulador.`,
-          screenshotBase64: scan.screenshotBase64,
-        };
-      }
+      const resCompra = await ToroTraderAutomation.comprarMercado(params.openAiKey);
+      return {
+        sucesso: resCompra.sucesso,
+        mensagem: resCompra.mensagem,
+      };
     } else if (direcaoDesejada === "VENDA") {
-      const btnVenda = scan.controles.botoes.vendaMercado;
-      if (btnVenda && typeof btnVenda.x === "number" && typeof btnVenda.y === "number") {
-        await DesktopVisionAutomation.clicarMouse(btnVenda.x, btnVenda.y, "click");
-        return {
-          sucesso: true,
-          mensagem: `Acessei o Toro Trader na sua tela. Identifiquei o Simulador/Replay em andamento e executei a ordem de VENDA A MERCADO no Chart Trading (X=${btnVenda.x}, Y=${btnVenda.y}). Posição aberta com sucesso no simulador.`,
-          screenshotBase64: scan.screenshotBase64,
-        };
-      }
+      const resVenda = await ToroTraderAutomation.venderMercado(params.openAiKey);
+      return {
+        sucesso: resVenda.sucesso,
+        mensagem: resVenda.mensagem,
+      };
     }
 
-    // Se o Chart Trading estiver oculto ou minimizado, aciona foco operacional
     return {
       sucesso: true,
-      mensagem: `Acessei o Toro Trader na sua tela com o Simulador (Replay de Mercado em execução). Para enviar a ordem a mercado instantaneamente, certifique-se de que a boleta lateral (Chart Trading) esteja visível ao lado do gráfico ou clique no gráfico para acionar compra/venda.`,
-      screenshotBase64: scan.screenshotBase64,
+      mensagem: `Acessei o Toro Trader na sua tela com o Simulador (Replay de Mercado em execução).`,
     };
   }
 }

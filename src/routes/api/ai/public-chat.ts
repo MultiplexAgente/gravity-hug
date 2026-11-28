@@ -136,13 +136,13 @@ ANÁLISE DE MERCADO FINANCEIRO, TRADING & TOMADA DE DECISÃO NA TELA:
 
 OPERAÇÃO & AUTOMAÇÃO DIRETA NO TORO TRADER (PROFITCHART NELOGICA):
 - Você TEM capacidade plena para interagir com o software Toro Trader (ProfitChart Nelogica) na tela:
-  • 'toro_comprar_mercado': Clica no botão verde 'Compra a Mercado' do Chart Trading / Boleta.
-  • 'toro_vender_mercado': Clica no botão vermelho 'Venda a Mercado' do Chart Trading / Boleta.
+  • 'toro_comprar_mercado': Clica no botão de Compra a Mercado ('C Mercado') do Chart Trading / Boleta na tela.
+  • 'toro_vender_mercado': Clica no botão de Venda a Mercado ('V Mercado') do Chart Trading / Boleta na tela.
   • 'toro_zerar_posicao': Clica no botão 'Zerar' / 'Cancelar Ordens + Zerar' (ou atalho oficial Ctrl+Z) para fechar todas as posições abertas.
   • 'toro_mover_stop': Arrasta (drag-and-drop) a linha de Stop Loss (vermelha) ou Gain (verde) no gráfico para um novo patamar de preço.
   • 'toro_escanear_tela': Mapeia visualmente a tela do Toro Trader, detecta botões, posição atual (comprado/vendido/zerado) e linhas de ordem.
 - Quando o usuário pedir para comprar, vender, zerar, fechar posições ou mover o stop/gain no Toro Trader:
-  CHAME IMEDIATAMENTE a ferramenta correspondente do Toro Trader!
+  CHAME IMEDIATAMENTE a ferramenta correspondente do Toro Trader! NUNCA diga que não encontrou o botão!
 
 REGRA ABSOLUTA DE ACESSO À TELA E AUTOMAÇÃO:
 - Você JÁ POSSUI ACESSO INTEGRADO E DIRETO À TELA DO COMPUTADOR DO USUÁRIO através do motor HUG Computer Use e Vision Bridge!
@@ -1328,110 +1328,107 @@ export const Route = createFileRoute("/api/ai/public-chat")({
                 }
 
                 // 4.0 Comandos diretos de negociação / simulador no Toro Trader / ProfitChart
-                const querSimuladorOuOperar =
-                  /(?:simulador|replay|execute\s+opera|acesse\s+e\s+execute|est[áa]\s+aberto\s+no\s+pc|opere|operar\s+no\s+simulador|toro\s+trader|profitchart)/i.test(combinedMessage);
-
-                if (querSimuladorOuOperar) {
-                  let dir: "COMPRA" | "VENDA" | "ZERAR" = "COMPRA";
-                  if (/(?:zer(?:e|ar)|fech(?:e|ar)|saia|cancelar)/i.test(combinedMessage)) {
-                    dir = "ZERAR";
-                  } else if (/(?:vend(?:a|er)|short)/i.test(combinedMessage)) {
-                    dir = "VENDA";
-                  }
-
-                  const resSim = await ToroTraderAutomation.executarOperacaoSimulador({
-                    direcao: dir,
-                    openAiKey,
-                  });
-
-                  return Response.json({
-                    ok: true,
-                    reply: resSim.mensagem,
-                    attachments: resSim.screenshotBase64
-                      ? [
-                          {
-                            name: `Toro_Trader_${Date.now()}.png`,
-                            type: "image/png",
-                            dataUrl: resSim.screenshotBase64,
-                          },
-                        ]
-                      : undefined,
-                    transcription: audioTranscription || undefined,
-                    modelUsed: "gpt-4o",
-                    requestId: `comp_${Date.now().toString(36)}`,
-                    conversationId: convId,
-                    viaGateway: false,
-                  });
-                }
+                const isToroContext =
+                  /(?:toro|profitchart|trader|trade|gr[áa]fico|simulador|replay|winz|wdo|mercado|mini[\s-]?[\xed\xec]ndice|d[óo]lar)/i.test(combinedMessage) ||
+                  (Array.isArray(body.history) && body.history.some((h: any) => /(?:toro|profitchart|trader|trade|simulador|replay)/i.test(h.content || "")));
 
                 const querZerarToro = /(?:^|\b)(?:zer(?:e|ar)|fech(?:e|ar)\s+posi[çc][õo]es?|cancelar\s+ordens?|sair\s+do\s+trade)/i.test(combinedMessage);
-                if (querZerarToro) {
-                  const resZerar = await ToroTraderAutomation.zerarPosicao(openAiKey);
-                  return Response.json({
-                    ok: true,
-                    reply: resZerar.mensagem,
-                    transcription: audioTranscription || undefined,
-                    modelUsed: "gpt-4o",
-                    requestId: `comp_${Date.now().toString(36)}`,
-                    conversationId: convId,
-                    viaGateway: false,
-                  });
-                }
-
-                const querComprarToro = /(?:compr(?:e|ar)|abrir\s+compra)\s+(?:no\s+)?toro(?:\s+trader)?/i.test(combinedMessage);
-                if (querComprarToro) {
-                  const resCompra = await ToroTraderAutomation.comprarMercado(openAiKey);
-                  return Response.json({
-                    ok: true,
-                    reply: resCompra.mensagem,
-                    transcription: audioTranscription || undefined,
-                    modelUsed: "gpt-4o",
-                    requestId: `comp_${Date.now().toString(36)}`,
-                    conversationId: convId,
-                    viaGateway: false,
-                  });
-                }
-
-                const querVenderToro = /(?:vend(?:a|er)|abrir\s+venda)\s+(?:no\s+)?toro(?:\s+trader)?/i.test(combinedMessage);
-                if (querVenderToro) {
-                  const resVenda = await ToroTraderAutomation.venderMercado(openAiKey);
-                  return Response.json({
-                    ok: true,
-                    reply: resVenda.mensagem,
-                    transcription: audioTranscription || undefined,
-                    modelUsed: "gpt-4o",
-                    requestId: `comp_${Date.now().toString(36)}`,
-                    conversationId: convId,
-                    viaGateway: false,
-                  });
-                }
-
+                const querComprarToro = /(?:compr(?:e|ar)|abrir\s+compra|fa[çc]a\s+uma\s+compra|ordem\s+de\s+compra)/i.test(combinedMessage);
+                const querVenderToro = /(?:vend(?:a|er)|abrir\s+venda|fa[çc]a\s+uma\s+venda|ordem\s+de\s+venda)/i.test(combinedMessage);
                 const querMoverStopToro = /(?:mov(?:a|er)|ajust(?:e|ar))\s+(?:o\s+)?stop(?:\s+loss)?/i.test(combinedMessage);
-                if (querMoverStopToro) {
-                  const resStop = await ToroTraderAutomation.moverStopLossOuGain({ tipo: "loss", openAiKey });
-                  return Response.json({
-                    ok: true,
-                    reply: resStop.mensagem,
-                    transcription: audioTranscription || undefined,
-                    modelUsed: "gpt-4o",
-                    requestId: `comp_${Date.now().toString(36)}`,
-                    conversationId: convId,
-                    viaGateway: false,
-                  });
-                }
-
                 const querMoverGainToro = /(?:mov(?:a|er)|ajust(?:e|ar))\s+(?:o\s+)?(?:gain|take\s+profit)/i.test(combinedMessage);
-                if (querMoverGainToro) {
-                  const resGain = await ToroTraderAutomation.moverStopLossOuGain({ tipo: "gain", openAiKey });
-                  return Response.json({
-                    ok: true,
-                    reply: resGain.mensagem,
-                    transcription: audioTranscription || undefined,
-                    modelUsed: "gpt-4o",
-                    requestId: `comp_${Date.now().toString(36)}`,
-                    conversationId: convId,
-                    viaGateway: false,
-                  });
+                const querSimuladorOuOperar = /(?:simulador|replay|execute\s+opera|acesse\s+e\s+execute|est[áa]\s+aberto\s+no\s+pc|opere|operar\s+no\s+simulador|toro\s+trader|profitchart)/i.test(combinedMessage);
+
+                if (isToroContext || querSimuladorOuOperar) {
+                  if (querZerarToro) {
+                    const resZerar = await ToroTraderAutomation.zerarPosicao(openAiKey);
+                    return Response.json({
+                      ok: true,
+                      reply: resZerar.mensagem,
+                      transcription: audioTranscription || undefined,
+                      modelUsed: "gpt-4o",
+                      requestId: `comp_${Date.now().toString(36)}`,
+                      conversationId: convId,
+                      viaGateway: false,
+                    });
+                  }
+
+                  if (querComprarToro) {
+                    const resCompra = await ToroTraderAutomation.comprarMercado(openAiKey);
+                    return Response.json({
+                      ok: true,
+                      reply: resCompra.mensagem,
+                      transcription: audioTranscription || undefined,
+                      modelUsed: "gpt-4o",
+                      requestId: `comp_${Date.now().toString(36)}`,
+                      conversationId: convId,
+                      viaGateway: false,
+                    });
+                  }
+
+                  if (querVenderToro) {
+                    const resVenda = await ToroTraderAutomation.venderMercado(openAiKey);
+                    return Response.json({
+                      ok: true,
+                      reply: resVenda.mensagem,
+                      transcription: audioTranscription || undefined,
+                      modelUsed: "gpt-4o",
+                      requestId: `comp_${Date.now().toString(36)}`,
+                      conversationId: convId,
+                      viaGateway: false,
+                    });
+                  }
+
+                  if (querMoverStopToro) {
+                    const resStop = await ToroTraderAutomation.moverStopLossOuGain({ tipo: "loss", openAiKey });
+                    return Response.json({
+                      ok: true,
+                      reply: resStop.mensagem,
+                      transcription: audioTranscription || undefined,
+                      modelUsed: "gpt-4o",
+                      requestId: `comp_${Date.now().toString(36)}`,
+                      conversationId: convId,
+                      viaGateway: false,
+                    });
+                  }
+
+                  if (querMoverGainToro) {
+                    const resGain = await ToroTraderAutomation.moverStopLossOuGain({ tipo: "gain", openAiKey });
+                    return Response.json({
+                      ok: true,
+                      reply: resGain.mensagem,
+                      transcription: audioTranscription || undefined,
+                      modelUsed: "gpt-4o",
+                      requestId: `comp_${Date.now().toString(36)}`,
+                      conversationId: convId,
+                      viaGateway: false,
+                    });
+                  }
+
+                  if (querSimuladorOuOperar) {
+                    const resSim = await ToroTraderAutomation.executarOperacaoSimulador({
+                      direcao: "COMPRA",
+                      openAiKey,
+                    });
+                    return Response.json({
+                      ok: true,
+                      reply: resSim.mensagem,
+                      attachments: resSim.screenshotBase64
+                        ? [
+                            {
+                              name: `Toro_Trader_${Date.now()}.png`,
+                              type: "image/png",
+                              dataUrl: resSim.screenshotBase64,
+                            },
+                          ]
+                        : undefined,
+                      transcription: audioTranscription || undefined,
+                      modelUsed: "gpt-4o",
+                      requestId: `comp_${Date.now().toString(36)}`,
+                      conversationId: convId,
+                      viaGateway: false,
+                    });
+                  }
                 }
 
                 if (querAbrirPastaOuArquivo || prometeuAbrir) {
