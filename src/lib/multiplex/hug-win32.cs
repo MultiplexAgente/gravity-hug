@@ -58,6 +58,18 @@ namespace HugAutomation
         static extern int GetWindowText(IntPtr hWnd, StringBuilder lpString, int nMaxCount);
 
         [DllImport("user32.dll")]
+        static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
+
+        [StructLayout(LayoutKind.Sequential)]
+        public struct RECT
+        {
+            public int Left;
+            public int Top;
+            public int Right;
+            public int Bottom;
+        }
+
+        [DllImport("user32.dll")]
         static extern bool AttachThreadInput(uint idAttach, uint idAttachTo, bool fAttach);
 
         [DllImport("user32.dll")]
@@ -161,6 +173,7 @@ namespace HugAutomation
             if (hWnd == IntPtr.Zero) return false;
 
             ShowWindow(hWnd, SW_RESTORE);
+            ShowWindow(hWnd, SW_MAXIMIZE);
             ShowWindow(hWnd, SW_SHOW);
             BringWindowToTop(hWnd);
 
@@ -282,7 +295,25 @@ namespace HugAutomation
 
             try
             {
-                if (cmd == "screenshot" && args.Length >= 2)
+                if (cmd == "list_windows")
+                {
+                    Attach();
+                    EnumWindows((hWnd, lParam) =>
+                    {
+                        StringBuilder sb = new StringBuilder(512);
+                        GetWindowText(hWnd, sb, 512);
+                        string title = sb.ToString().Trim();
+                        if (title.Length > 0 && IsWindowVisible(hWnd))
+                        {
+                            RECT r;
+                            GetWindowRect(hWnd, out r);
+                            Console.WriteLine(hWnd + " | " + title + " | Rect: (" + r.Left + "," + r.Top + ")-(" + r.Right + "," + r.Bottom + ") " + (r.Right-r.Left) + "x" + (r.Bottom-r.Top));
+                        }
+                        return true;
+                    }, IntPtr.Zero);
+                    return;
+                }
+                else if (cmd == "screenshot" && args.Length >= 2)
                 {
                     string outPath = args[1];
                     bool ok = CaptureScreenToFile(outPath);

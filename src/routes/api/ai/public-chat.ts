@@ -11,6 +11,7 @@ import { BrowserAutomationTools } from "@/lib/multiplex/browser-automation-tools
 import { DesktopVisionAutomation } from "@/lib/multiplex/desktop-vision-automation";
 import { FinancialMarketAnalyst } from "@/lib/multiplex/financial-market-analyst";
 import { ToroTraderAutomation } from "@/lib/multiplex/toro-trader-automation";
+import { IATrader } from "@/lib/multiplex/ia-trader";
 
 const BodySchema = z.object({
   message: z.string().max(64000).optional().default(""),
@@ -506,24 +507,44 @@ export const Route = createFileRoute("/api/ai/public-chat")({
 
           // 1.5 PRIORIDADE MÁXIMA LOCAL: Automação Direta no Toro Trader / ProfitChart & Análise de Tela
           const isToroContext =
-            /(?:toro|profitchart|trader|trade|gr[áa]fico|simulador|replay|winz|wdo|mercado|mini[\s-]?[\xed\xec]ndice|d[óo]lar)/i.test(combinedMessage) ||
-            (Array.isArray(history) && history.some((h: any) => /(?:toro|profitchart|trader|trade|simulador|replay)/i.test(h.content || "")));
+            /(?:toro|profitchart|trader|trade|gr[áa]fico|simulador|replay|winz|wdo|mercado|mini[\s-]?[\xed\xec]ndice|d[óo]lar|i\.?a\.?\s*trader)/i.test(combinedMessage) ||
+            (Array.isArray(history) && history.some((h: any) => /(?:toro|profitchart|trader|trade|simulador|replay|i\.?a\.?\s*trader)/i.test(h.content || "")));
 
           const querZerarToro = /(?:^|\b)(?:zer(?:e|ar)|fech(?:e|ar)\s+posi[çc][õo]es?|cancelar\s+ordens?|sair\s+do\s+trade)/i.test(combinedMessage);
           const querAnaliseEDecisao = /(?:analis(?:e|ar)|indicador(?:es)?|probabilidade|com\s+base\s+na\s+an[áa]lise|decis[aã]o|avalie)/i.test(combinedMessage);
           const querExecutarOperacao =
             /(?:execut(?:e|ar)|fa[çc]a|abra|abrir|mand(?:e|ar)|dispar(?:e|ar))\s+(?:uma\s+)?(?:opera[çc][ãa]o|ordem|compra|venda|trade)/i.test(combinedMessage) ||
             /(?:com\s+base\s+na\s+probabilidade|de\s+maior\s+probabilidade)/i.test(combinedMessage);
-          const querComprarToro = /(?:compr(?:e|ar)|abrir\s+compra|fa[çc]a\s+uma\s+compra|ordem\s+de\s+compra)/i.test(combinedMessage);
-          const querVenderToro = /(?:vend(?:a|er)|abrir\s+venda|fa[çc]a\s+uma\s+venda|ordem\s+de\s+venda)/i.test(combinedMessage);
           const querMoverStopToro = /(?:mov(?:a|er)|ajust(?:e|ar))\s+(?:o\s+)?stop(?:\s+loss)?/i.test(combinedMessage);
           const querMoverGainToro = /(?:mov(?:a|er)|ajust(?:e|ar))\s+(?:o\s+)?(?:gain|take\s+profit)/i.test(combinedMessage);
+          const querIATraderCiclo = /(?:i\.?a\.?\s*trader|gerenci(?:e|ar)|alvos?\s+corretos?|breakeven|trailing|passe\s+a\s+executar)/i.test(combinedMessage) ||
+            (querExecutarOperacao && (querMoverStopToro || querMoverGainToro));
+          const querComprarToro = /(?:compr(?:e|ar)|abrir\s+compra|fa[çc]a\s+uma\s+compra|ordem\s+de\s+compra)/i.test(combinedMessage);
+          const querVenderToro = /(?:vend(?:a|er)|abrir\s+venda|fa[çc]a\s+uma\s+venda|ordem\s+de\s+venda)/i.test(combinedMessage);
           const querAbrirToro = /(?:abr(?:a|ir)|inici(?:e|ar)|mostr(?:e|ar)|coloqu(?:e|ar)\s+na\s+tela|foc(?:ar|e)|veja\s+como\s+funciona|da\s+mesma\s+forma)/i.test(combinedMessage);
           const querSimuladorOuOperar = /(?:simulador|replay|execute\s+opera|acesse\s+e\s+execute|est[áa]\s+aberto\s+no\s+pc|opere|operar\s+no\s+simulador|toro\s+trader|profitchart)/i.test(combinedMessage);
 
           if (isToroContext || querSimuladorOuOperar) {
             // Garante foco imediato e desminimização do Toro Trader sem nenhum prompt de comando (CMD)
             await DesktopVisionAutomation.focarJanela("profitchart");
+
+            const imgParaAnalise = (images && images.length > 0)
+              ? (typeof images[0] === "string" ? images[0] : (images[0] as any)?.dataUrl)
+              : undefined;
+
+            // Se for ciclo operacional completo da I.A Trader (mover stop, buscar alvos, gerenciar trade)
+            if (querIATraderCiclo || querMoverStopToro || querMoverGainToro) {
+              const resCiclo = await IATrader.executarCicloOperacional(openAiKey, imgParaAnalise);
+              return Response.json({
+                ok: true,
+                reply: resCiclo.mensagem,
+                transcription: audioTranscription || undefined,
+                modelUsed: "gpt-4o",
+                requestId: `comp_${Date.now().toString(36)}`,
+                conversationId: convId,
+                viaGateway: false,
+              });
+            }
 
             if (querAbrirToro && !querAnaliseEDecisao && !querComprarToro && !querVenderToro && !querZerarToro && !querExecutarOperacao) {
               const liveCap = await DesktopVisionAutomation.capturarTela();
@@ -559,10 +580,6 @@ export const Route = createFileRoute("/api/ai/public-chat")({
             }
 
             if (querAnaliseEDecisao) {
-              const imgParaAnalise = (images && images.length > 0)
-                ? (typeof images[0] === "string" ? images[0] : (images[0] as any)?.dataUrl)
-                : undefined;
-
               const resAnalise = await FinancialMarketAnalyst.analisarGraficoNaTela({
                 ativo: "WINZ26 (Mini-Índice)",
                 imagemBase64: imgParaAnalise,

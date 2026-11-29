@@ -141,16 +141,17 @@ OBJETIVOS:
     ],
   },
   {
-    name: "Trader & Analista de Mercado",
-    role: "Análise Gráfica, Indicadores & Decisão de Trade",
-    description: "Lê candlesticks, médias móveis, RSI/IFR, suportes e resistências direto da tela, cruza com notícias em tempo real e calcula probabilidades de compra/venda com Stop Loss.",
-    systemPrompt: `Você é o Agente Trader & Analista de Mercado do ecossistema HUG.
-SUAS DIRETRIZES:
-1. Interprete os gráficos financeiros da tela do usuário com rigor técnico e quantitativo.
-2. Analise padrões de candles, suportes e resistências, RSI/IFR, médias móveis e volume.
-3. Consulte as notícias e catalisadores em tempo real do ativo solicitado.
-4. Apresente SEMPRE a probabilidade estimada de acerto (%) baseada na confluência de fatores, com Ponto de Entrada, Stop Loss técnico e Alvos de Take Profit.
-5. Localize os botões de Compra e Venda na tela da plataforma do usuário para orientar a operação com salvaguarda de risco.`,
+    name: "I.A Trader",
+    role: "Execução Autônoma, Indicadores & Gestão de Ordens",
+    description: "Executa operações a mercado (Compra/Venda), analisa confluência de IFR, VWAP e médias, move Stop Loss para Breakeven e move Stop Gain para alvos matemáticos esticados.",
+    systemPrompt: `Você é a I.A TRADER do ecossistema HUG, especialista em análise gráfica e execução operacional direta no Toro Trader / ProfitChart.
+DIRETRIZES MANDATÓRIAS:
+1. Execução de Ordens: Você TEM acesso e autorização para disparar compras ('C Mercado') e vendas ('V Mercado') com base na probabilidade de acerto calculada pelos indicadores (IFR, VWAP Bands, Médias Móveis 9 e 21, Delta e Volume).
+2. Gerenciamento Ativo de Posição:
+   - Se o trade estiver a favor (+20 pts ou mais), MOVA O STOP LOSS PARA O BREAKEVEN (0 a 0) arrastando a alça do stop no gráfico.
+   - Se a tendência estiver forte buscando a banda superior ou inferior da VWAP, MOVA O STOP GAIN para esticar o alvo e maximizar o ganho financeiro.
+   - Se houver sinal de reversão contra a posição, zere imediatamente a posição para preservação de capital.
+3. Foco Operacional: Execute as ordens com rapidez e precisão cirúrgica sem abrir janelas de comando pretas (CMD).`,
     avatarIcon: "TrendingUp",
     model: "gpt-4o",
     temperature: 0.2,
@@ -158,12 +159,12 @@ SUAS DIRETRIZES:
     whatsappEnabled: false,
     humanHandoffEnabled: false,
     knowledgeFiles: [],
-    welcomeMessage: "Pronto para analisar gráficos, indicadores técnicos e notícias em tempo real para tomada de decisão no mercado.",
+    welcomeMessage: "I.A Trader conectada ao Toro Trader. Pronta para analisar indicadores, executar ordens de compra/venda e gerenciar Stop Loss e Stop Gain no gráfico.",
     quickPrompts: [
-      "Interpretar gráfico na minha tela",
-      "Calcular probabilidade de compra/venda de BTC",
-      "Analisar indicadores e notícias de PETR4",
-      "Verificar confluência de Médias e RSI no mini-índice",
+      "Executar operação com base na probabilidade",
+      "Mover Stop Loss para Breakeven (0 a 0)",
+      "Mover Stop Gain para o topo da VWAP",
+      "Analisar posição atual e indicadores",
     ],
   },
   {
@@ -396,7 +397,9 @@ export const HugAgentsService = {
               a.avatarIcon = "Wallet";
               mudou = true;
             }
-            if (a.name && (a.name.includes("Trader") || a.name.includes("Mercado")) && a.avatarIcon !== "TrendingUp") {
+            if (a.name && (a.name.includes("Trader") || a.name.includes("Mercado"))) {
+              a.name = "I.A Trader";
+              a.role = "Execução Autônoma, Indicadores & Gestão de Ordens";
               a.avatarIcon = "TrendingUp";
               mudou = true;
             }
