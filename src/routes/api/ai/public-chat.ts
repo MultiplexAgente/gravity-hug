@@ -525,6 +525,25 @@ export const Route = createFileRoute("/api/ai/public-chat")({
           const querSimuladorOuOperar = /(?:simulador|replay|execute\s+opera|acesse\s+e\s+execute|est[áa]\s+aberto\s+no\s+pc|opere|operar\s+no\s+simulador|toro\s+trader|profitchart)/i.test(combinedMessage);
 
           if (isToroContext || querSimuladorOuOperar) {
+            // COMANDO DE EMERGÊNCIA: PARAR IMEDIATAMENTE (PARA / PARE / STOP / CANCELAR)
+            const msgLimpa = combinedMessage.trim().toLowerCase();
+            const querPararGeral =
+              /^(?:para|pare|parar|pausa|pausar|stop|cancela|cancelar|desativa|desativar|chega|abortar|n[ãa]o\s+opere)$/i.test(msgLimpa) ||
+              /(?:par(?:e|ar)|paus(?:e|ar)|desativ(?:e|ar)|stop)\s+(?:o\s+)?(?:preg[ãa]o|rob[ôo]|agente|opera[çc][ãa]o|tudo|ordens)/i.test(combinedMessage);
+
+            if (querPararGeral) {
+              IATrader.pararPregaoContinuo();
+              return Response.json({
+                ok: true,
+                reply: "🛑 **OPERAÇÕES E MONITORAMENTO INTERROMPIDOS IMEDIATAMENTE.**\n\nNenhuma nova ordem ou movimentação de mouse será executada no ProfitChart. O sistema de trading autônomo está em pausa total aguardando suas próximas ordens.",
+                transcription: audioTranscription || undefined,
+                modelUsed: "gpt-4o",
+                requestId: `comp_${Date.now().toString(36)}`,
+                conversationId: convId,
+                viaGateway: false,
+              });
+            }
+
             // Garante foco imediato e desminimização do Toro Trader sem nenhum prompt de comando (CMD)
             await DesktopVisionAutomation.focarJanela("profitchart");
 

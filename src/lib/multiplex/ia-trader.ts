@@ -53,6 +53,57 @@ export interface ResultadoCicloIATrader {
   screenshotBase64?: string;
 }
 
+/**
+ * TRAVA ANTI-LOOPING MANDATÓRIA (Circuit Breaker)
+ * Impede reentrância, ciclos infinitos, execuções consecutivas descontroladas e disparos repetitivos.
+ */
+export class TravaAntiLooping {
+  private static emExecucao: boolean = false;
+  private static ultimoTimestamp: number = 0;
+  private static execucoesConsecutivas: number = 0;
+  private static readonly LIMITE_MAXIMO_CONSECUTIVO: number = 1; // Máximo 1 ciclo por comando do usuário
+  private static readonly COOLDOWN_MS: number = 4000;
+
+  public static podeExecutar(): { permitido: boolean; motivo?: string } {
+    const agora = Date.now();
+    if (TravaAntiLooping.emExecucao) {
+      return {
+        permitido: false,
+        motivo: "TRAVA ANTI-LOOPING ATIVA: Uma análise já está sendo processada. Bloqueio de concorrência ativado.",
+      };
+    }
+    if (agora - TravaAntiLooping.ultimoTimestamp < TravaAntiLooping.COOLDOWN_MS) {
+      return {
+        permitido: false,
+        motivo: `TRAVA ANTI-LOOPING ATIVA: Respeitando cooldown de segurança (${Math.ceil((TravaAntiLooping.COOLDOWN_MS - (agora - TravaAntiLooping.ultimoTimestamp)) / 1000)}s).`,
+      };
+    }
+    if (TravaAntiLooping.execucoesConsecutivas >= TravaAntiLooping.LIMITE_MAXIMO_CONSECUTIVO) {
+      return {
+        permitido: false,
+        motivo: "TRAVA ANTI-LOOPING DISPARADA: Execução concluída. O robô foi pausado para evitar loops automáticos desnecessários. Aguarde nova ordem explícita.",
+      };
+    }
+    return { permitido: true };
+  }
+
+  public static iniciar(): void {
+    TravaAntiLooping.emExecucao = true;
+    TravaAntiLooping.ultimoTimestamp = Date.now();
+    TravaAntiLooping.execucoesConsecutivas++;
+  }
+
+  public static finalizar(): void {
+    TravaAntiLooping.emExecucao = false;
+  }
+
+  public static resetar(): void {
+    TravaAntiLooping.emExecucao = false;
+    TravaAntiLooping.execucoesConsecutivas = 0;
+    TravaAntiLooping.ultimoTimestamp = 0;
+  }
+}
+
 export class IATrader {
   private static RESOLUTION_WIDTH = 1280;
   private static RESOLUTION_HEIGHT = 720;
@@ -61,34 +112,19 @@ export class IATrader {
   public static ultimoRelatorio: string = "";
 
   /**
-   * Ativa o modo de pregão contínuo da I.A Trader
+   * Executa UMA ÚNICA inspeção pontual com Trava Anti-Looping (SEM loops automáticos)
    */
   public static async iniciarPregaoContinuo(openAiKey: string): Promise<string> {
-    if (IATrader.pregaoAtivo) {
-      return "🟢 O modo pregão contínuo da I.A Trader já está em execução no Toro Trader.";
-    }
-    IATrader.pregaoAtivo = true;
+    // Cancela qualquer timer prévio para NUNCA criar loops descontrolados
+    IATrader.pararPregaoContinuo();
+    TravaAntiLooping.resetar();
 
-    // Dispara o ciclo inicial imediato
-    const resInicial = await IATrader.executarCicloOperacional(openAiKey);
-    IATrader.ultimoRelatorio = resInicial.mensagem;
-
-    // Loop contínuo a cada 15 segundos durante o pregão
-    IATrader.timerPregao = setInterval(async () => {
-      if (!IATrader.pregaoAtivo) return;
-      try {
-        const res = await IATrader.executarCicloOperacional(openAiKey);
-        IATrader.ultimoRelatorio = res.mensagem;
-      } catch (err: any) {
-        console.error("[I.A Trader Pregão]", err?.message);
-      }
-    }, 15000);
-
-    return `🟢 **MODO PREGÃO CONTÍNUO DA I.A TRADER INICIADO COM SUCESSO!**\n\nMonitorando a tela do Toro Trader (ProfitChart) ininterruptamente a cada 15 segundos:\n- **Filtro de Probabilidade**: Superior a 85% para qualquer disparo\n- **Execução**: Estritamente a mercado nos botões C Mercado e V Mercado\n- **Gestão de Ganhos**: Stop Loss no Breakeven (+20 pts) e Stop Gain esticado para as bandas extremas de VWAP\n\n${resInicial.mensagem}`;
+    const res = await IATrader.executarCicloOperacional(openAiKey);
+    return res.mensagem;
   }
 
   /**
-   * Pausa o modo de pregão contínuo
+   * Pausa imediatamente e cancela qualquer ciclo ou timer
    */
   public static pararPregaoContinuo(): string {
     IATrader.pregaoAtivo = false;
@@ -96,7 +132,8 @@ export class IATrader {
       clearInterval(IATrader.timerPregao);
       IATrader.timerPregao = null;
     }
-    return "🛑 **MODO PREGÃO CONTÍNUO PAUSADO.** As posições e ordens atuais estão sob salvaguarda.";
+    TravaAntiLooping.resetar();
+    return "🛑 **MODO OPERACIONAL E MONITORAMENTO INTERROMPIDOS IMEDIATAMENTE.** Trava anti-looping resetada e sistema em pausa total.";
   }
 
   /**
@@ -262,9 +299,19 @@ Retorne EXCLUSIVAMENTE formato JSON puro:
   }
 
   /**
-   * 4. Executa a Ação Operacional Recomendada na Tela Física
+   * 4. Executa a Ação Operacional Recomendada na Tela Física com Trava Anti-Looping
    */
   public static async executarCicloOperacional(openAiKey: string, imagemBase64?: string): Promise<ResultadoCicloIATrader> {
+    const checagemLoop = TravaAntiLooping.podeExecutar();
+    if (!checagemLoop.permitido) {
+      return {
+        sucesso: false,
+        mensagem: `🛑 **${checagemLoop.motivo}**`,
+        posicao: { posicionado: false, tipoPosicao: "zerado", contratos: 0 },
+      };
+    }
+
+    TravaAntiLooping.iniciar();
     try {
       const { posicao, indicadores, acaoRecomendada } = await IATrader.inspecionarTelaEOrdens(openAiKey, imagemBase64);
 
@@ -345,6 +392,8 @@ ${msgExecucao}
         mensagem: `Erro na execução da I.A Trader: ${err?.message}`,
         posicao: { posicionado: false, tipoPosicao: "zerado", contratos: 0 },
       };
+    } finally {
+      TravaAntiLooping.finalizar();
     }
   }
 

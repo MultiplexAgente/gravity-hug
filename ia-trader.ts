@@ -387,25 +387,20 @@ if (process.argv[1] && process.argv[1].endsWith("ia-trader.ts")) {
   } else if (comando === "zerar") {
     IATraderApp.zerar().then((ok) => console.log(ok ? "✅ Zerado!" : "❌ Erro ao zerar"));
   } else if (comando === "pregao" || comando === "--pregao" || comando === "--loop") {
-    console.log("🟢 MODO PREGÃO CONTÍNUO INICIADO! Executando ordens a mercado com confluência > 85%...");
+    console.log("⚡ Executando ciclo de análise pontual com Trava Anti-Looping...");
     const logFile = path.resolve("data", "ia-trader-pregao.log");
     const dir = path.dirname(logFile);
     if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-    fs.appendFileSync(logFile, `\n\n--- INÍCIO DE PREGÃO CONTÍNUO: ${new Date().toISOString()} ---\n`);
+    fs.appendFileSync(logFile, `\n\n--- CICLO PONTUAL: ${new Date().toISOString()} ---\n`);
 
-    const rodarCiclo = async () => {
-      try {
-        const res = await IATraderApp.executarCiclo();
-        const linha = `[${new Date().toLocaleTimeString()}] 📊 ${res.acao} (Posição: ${res.posicao.status})`;
-        console.log(linha);
-        console.log(res.relatorio);
-        fs.appendFileSync(logFile, `${linha}\n${res.relatorio}\n---\n`);
-      } catch (e: any) {
-        console.error("Erro no ciclo de pregão:", e?.message);
-      }
-    };
-    rodarCiclo();
-    setInterval(rodarCiclo, 12000);
+    IATraderApp.executarCiclo().then((res) => {
+      const linha = `[${new Date().toLocaleTimeString()}] 📊 ${res.acao} (Posição: ${res.posicao.status})`;
+      console.log(linha);
+      console.log(res.relatorio);
+      fs.appendFileSync(logFile, `${linha}\n${res.relatorio}\n---\n`);
+    }).catch((e) => {
+      console.error("Erro no ciclo:", e?.message);
+    });
   } else {
     IATraderApp.executarCiclo().then((r) => console.log("\n" + r.relatorio)).catch(console.error);
   }
