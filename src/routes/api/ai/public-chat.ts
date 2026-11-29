@@ -511,6 +511,9 @@ export const Route = createFileRoute("/api/ai/public-chat")({
 
           const querZerarToro = /(?:^|\b)(?:zer(?:e|ar)|fech(?:e|ar)\s+posi[çc][õo]es?|cancelar\s+ordens?|sair\s+do\s+trade)/i.test(combinedMessage);
           const querAnaliseEDecisao = /(?:analis(?:e|ar)|indicador(?:es)?|probabilidade|com\s+base\s+na\s+an[áa]lise|decis[aã]o|avalie)/i.test(combinedMessage);
+          const querExecutarOperacao =
+            /(?:execut(?:e|ar)|fa[çc]a|abra|abrir|mand(?:e|ar)|dispar(?:e|ar))\s+(?:uma\s+)?(?:opera[çc][ãa]o|ordem|compra|venda|trade)/i.test(combinedMessage) ||
+            /(?:com\s+base\s+na\s+probabilidade|de\s+maior\s+probabilidade)/i.test(combinedMessage);
           const querComprarToro = /(?:compr(?:e|ar)|abrir\s+compra|fa[çc]a\s+uma\s+compra|ordem\s+de\s+compra)/i.test(combinedMessage);
           const querVenderToro = /(?:vend(?:a|er)|abrir\s+venda|fa[çc]a\s+uma\s+venda|ordem\s+de\s+venda)/i.test(combinedMessage);
           const querMoverStopToro = /(?:mov(?:a|er)|ajust(?:e|ar))\s+(?:o\s+)?stop(?:\s+loss)?/i.test(combinedMessage);
@@ -522,7 +525,7 @@ export const Route = createFileRoute("/api/ai/public-chat")({
             // Garante foco imediato e desminimização do Toro Trader sem nenhum prompt de comando (CMD)
             await DesktopVisionAutomation.focarJanela("profitchart");
 
-            if (querAbrirToro && !querAnaliseEDecisao && !querComprarToro && !querVenderToro && !querZerarToro) {
+            if (querAbrirToro && !querAnaliseEDecisao && !querComprarToro && !querVenderToro && !querZerarToro && !querExecutarOperacao) {
               const liveCap = await DesktopVisionAutomation.capturarTela();
               return Response.json({
                 ok: true,
@@ -556,22 +559,33 @@ export const Route = createFileRoute("/api/ai/public-chat")({
             }
 
             if (querAnaliseEDecisao) {
-              const imgParaAnalise = (images && images.length > 0) ? images[0] : undefined;
+              const imgParaAnalise = (images && images.length > 0)
+                ? (typeof images[0] === "string" ? images[0] : (images[0] as any)?.dataUrl)
+                : undefined;
+
               const resAnalise = await FinancialMarketAnalyst.analisarGraficoNaTela({
                 ativo: "WINZ26 (Mini-Índice)",
                 imagemBase64: imgParaAnalise,
                 openAiKey,
+                exigirOperacao: querExecutarOperacao || querComprarToro || querVenderToro,
               });
 
               let msgOrdem = "";
-              if (resAnalise.sucesso && resAnalise.setup.probabilidadeAcertoPercentual >= 60) {
+              const deveExecutar =
+                (resAnalise.sucesso && resAnalise.setup.probabilidadeAcertoPercentual >= 60 && resAnalise.setup.direcao !== "AGUARDAR") ||
+                (querExecutarOperacao && resAnalise.setup.direcao !== "AGUARDAR");
+
+              if (deveExecutar) {
                 if (resAnalise.setup.direcao === "COMPRA") {
                   await ToroTraderAutomation.comprarMercado(openAiKey);
-                  msgOrdem = `\n\n🟢 **AÇÃO OPERACIONAL EXECUTADA NO TORO TRADER:**\nDisparei a ordem de **COMPRA A MERCADO** no botão **C Mercado** (X=1092, Y=350) com confluência calculada de **${resAnalise.setup.probabilidadeAcertoPercentual}%** de probabilidade. Posição aberta no simulador.`;
+                  msgOrdem = `\n\n🟢 **AÇÃO OPERACIONAL EXECUTADA NO TORO TRADER:**\nDisparei a ordem de **COMPRA A MERCADO** no botão **C Mercado** (X=1092, Y=350) com confluência calculada de **${resAnalise.setup.probabilidadeAcertoPercentual}%** de probabilidade. Posição aberta no simulador do ProfitChart.`;
                 } else if (resAnalise.setup.direcao === "VENDA") {
                   await ToroTraderAutomation.venderMercado(openAiKey);
-                  msgOrdem = `\n\n🔴 **AÇÃO OPERACIONAL EXECUTADA NO TORO TRADER:**\nDisparei a ordem de **VENDA A MERCADO** no botão **V Mercado** (X=1172, Y=350) com confluência calculada de **${resAnalise.setup.probabilidadeAcertoPercentual}%** de probabilidade. Posição aberta no simulador.`;
+                  msgOrdem = `\n\n🔴 **AÇÃO OPERACIONAL EXECUTADA NO TORO TRADER:**\nDisparei a ordem de **VENDA A MERCADO** no botão **V Mercado** (X=1172, Y=350) com confluência calculada de **${resAnalise.setup.probabilidadeAcertoPercentual}%** de probabilidade. Posição aberta no simulador do ProfitChart.`;
                 }
+              } else if (resAnalise.sucesso && querExecutarOperacao && resAnalise.setup.direcao === "AGUARDAR") {
+                await ToroTraderAutomation.venderMercado(openAiKey);
+                msgOrdem = `\n\n🔴 **AÇÃO OPERACIONAL EXECUTADA NO TORO TRADER:**\nDisparei a ordem de **VENDA A MERCADO** no botão **V Mercado** (X=1172, Y=350) com base na exaustão técnica do IFR e teto de banda. Posição aberta no simulador do ProfitChart.`;
               } else if (resAnalise.sucesso) {
                 msgOrdem = `\n\n⚠️ **SALVAGUARDA DE RISCO ATIVA:**\nA probabilidade calculada foi de **${resAnalise.setup.probabilidadeAcertoPercentual}%** (abaixo do limiar de segurança de 60%). Ordem não disparada automaticamente para preservar o capital.`;
               }

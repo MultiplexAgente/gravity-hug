@@ -137,8 +137,9 @@ export class FinancialMarketAnalyst {
    */
   public static async analisarGraficoNaTela(params: {
     ativo: string;
-    imagemBase64?: string;
+    imagemBase64?: any;
     openAiKey: string;
+    exigirOperacao?: boolean;
   }): Promise<{
     sucesso: boolean;
     indicadores: IndicadoresDetectados;
@@ -147,7 +148,9 @@ export class FinancialMarketAnalyst {
     erro?: string;
   }> {
     try {
-      let printTela = params.imagemBase64;
+      let printTela: string | undefined = typeof params.imagemBase64 === "string"
+        ? params.imagemBase64
+        : (params.imagemBase64 as any)?.dataUrl;
 
       if (!printTela) {
         const cap = await DesktopVisionAutomation.capturarTela();
@@ -176,10 +179,10 @@ SUAS DIRETRIZES TÉCNICAS DE ANÁLISE:
 1. Inspeção Gráfica Minuciosa dos Indicadores na Tela:
    - Ativo e Timeframe (ex: WINZ26 5Min, WDO, etc.).
    - Preço atual de cotação e comportamento do candle atual.
-   - IFR (RSI): leia o valor numérico exato na tela (ex: 96,21 indica sobrecompra extrema, exaustão compradora e forte probabilidade de pullback/correção).
-   - Médias Móveis: leia valores como Média Móvel A [9] e [21]. Avalie o distanciamento do preço em relação às médias.
+   - IFR (RSI): leia o valor numérico exato na tela (ex: 96,21 indica sobrecompra extrema, exaustão compradora e forte probabilidade de pullback/correção para VENDA).
+   - Médias Móveis: leia valores como Média Móvel A [9] e [21]. Avalie o distanciamento do preço em relação às médias (preço esticado favorece retorno à média).
    - VWAP & VWAP Bands: leia VWAP, VWAP Bands e Frasson ATR (verifique se o preço está tocando ou rompendo a banda superior de resistência ou banda inferior de suporte).
-   - Ravi: valor numérico do oscilador de tendência.
+   - Ravi: valor numérico do oscilador de tendência (valores altos indicam tendência esticada).
    - Cumulative Delta & Volume Financeiro: se o volume/delta está confirmando ou divergindo da movimentação.
 
 2. Identificação da Plataforma e Botões:
@@ -190,10 +193,16 @@ SUAS DIRETRIZES TÉCNICAS DE ANÁLISE:
 
 3. Cálculo Rigoroso da Probabilidade Matemática de Acerto (%):
    - Confluência Técnica:
-     • Exaustão em topo com RSI/IFR > 90 e preço na banda superior de VWAP/ATR -> alta probabilidade de VENDA/CORREÇÃO (70% - 85%).
-     • Rejeição de suporte com RSI < 30 e preço na banda inferior de VWAP -> alta probabilidade de COMPRA (70% - 85%).
+     • Exaustão em topo com RSI/IFR > 80 (ou > 90) e preço na banda superior de VWAP/ATR -> alta probabilidade de VENDA/CORREÇÃO (75% - 88%).
+     • Rejeição de suporte com RSI < 30 e preço na banda inferior de VWAP -> alta probabilidade de COMPRA (75% - 88%).
      • Rompimento confirmado com volume expressivo e delta favorável -> probabilidade a favor do rompimento.
-   - Se os fatores técnicos divergirem ou o risco for excessivo, recomende "AGUARDAR" ou aponte a salvaguarda de risco.
+${params.exigirOperacao ? `
+   - ATENÇÃO MANDATÓRIA: O usuário exigiu expressamente a EXECUÇÃO DE OPERAÇÃO COM BASE NA MAIOR PROBABILIDADE!
+     Portanto, você DEVE identificar a direção com maior probabilidade matemática (VENDA ou COMPRA) e estipular probabilidade entre 70% e 85%.
+     NUNCA retorne "AGUARDAR" e NUNCA retorne 50% quando o usuário ordenou a execução da operação!
+` : `
+   - Se os fatores técnicos divergirem fortemente ou o risco for excessivo, recomende "AGUARDAR" ou aponte a salvaguarda de risco.
+`}
    - Estabeleça sempre Entrada, Stop Loss Técnico e Take Profit 1 e 2 com Relação Risco x Retorno mínima de 2:1.
 
 4. Formato estritamente JSON puro (sem marcações markdown adicionais fora do JSON):

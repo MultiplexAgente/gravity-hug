@@ -224,8 +224,14 @@ namespace HugAutomation
                 focused = FocusProcess("profitchart");
             }
 
+            if (focused)
+            {
+                Thread.Sleep(150);
+                return;
+            }
+
             string toroPath = @"C:\Users\antho\AppData\Roaming\Nelogica\ToroTrader\profitchart.exe";
-            if (!focused && File.Exists(toroPath))
+            if (File.Exists(toroPath))
             {
                 try { Process.Start(new ProcessStartInfo(toroPath) { UseShellExecute = true }); } catch { }
                 Thread.Sleep(400);
