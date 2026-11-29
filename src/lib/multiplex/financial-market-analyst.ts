@@ -172,29 +172,29 @@ DADOS DO CONTEXTO DE NOTÍCIAS EM TEMPO REAL:
 - Sentimento das Notícias: ${feedNoticias.sentimentoGeral.toUpperCase()}
 - Manchetes recentes: ${feedNoticias.noticias.map((n) => `• [${n.fonte}] ${n.titulo}`).join("\n") || "Sem catalisadores imediatos."}
 
-SUA MISSÃO:
-1. Inspeção Gráfica Minuciosa (Price Action & Indicadores):
-   - Tendência (Alta, Baixa, Lateral / Consolidação).
-   - Padrão de Candlesticks atual (Hammer, Doji, Engolfo, Piercing, Shooting Star, etc.).
-   - Suporte e Resistência mais próximos visíveis no gráfico.
-   - Indicador RSI / IFR (se visível: sobrecomprado acima de 70, sobrevendido abaixo de 30, divergência com o preço).
-   - Médias Móveis (se visíveis: inclinação, preço acima ou abaixo das médias, cruzamentos).
-   - Volume financeiro (confirmando o movimento ou divergindo).
-   - Bandas de Bollinger e MACD (se visíveis).
+SUAS DIRETRIZES TÉCNICAS DE ANÁLISE:
+1. Inspeção Gráfica Minuciosa dos Indicadores na Tela:
+   - Ativo e Timeframe (ex: WINZ26 5Min, WDO, etc.).
+   - Preço atual de cotação e comportamento do candle atual.
+   - IFR (RSI): leia o valor numérico exato na tela (ex: 96,21 indica sobrecompra extrema, exaustão compradora e forte probabilidade de pullback/correção).
+   - Médias Móveis: leia valores como Média Móvel A [9] e [21]. Avalie o distanciamento do preço em relação às médias.
+   - VWAP & VWAP Bands: leia VWAP, VWAP Bands e Frasson ATR (verifique se o preço está tocando ou rompendo a banda superior de resistência ou banda inferior de suporte).
+   - Ravi: valor numérico do oscilador de tendência.
+   - Cumulative Delta & Volume Financeiro: se o volume/delta está confirmando ou divergindo da movimentação.
 
-2. Localização dos Botões de Operação na Tela:
-   - Identifique na plataforma visível (ex: TradingView, ProfitChart, MetaTrader, Binance, etc.) os botões de COMPRA (geralmente verde / Buy / Long) e VENDA (geralmente vermelho / Sell / Short).
-   - Estime as coordenadas em pixels (X, Y) do centro desses botões.
+2. Identificação da Plataforma e Botões:
+   - No Toro Trader / ProfitChart, localize o Chart Trading na lateral direita:
+     • Botão 'C Mercado' (Compra a Mercado)
+     • Botão 'V Mercado' (Venda a Mercado)
+     • Botão 'Zerar' / 'Cancelar ordens + Zerar'
 
-3. Cálculo da Probabilidade de Acerto (Score de Confluência):
-   - Calcule a probabilidade matemática estimada (ex: 78%, 65%, 42%) baseada no número de confluências:
-     • Tendência alinhada (+20%)
-     • Padrão de candle no suporte/resistência (+20%)
-     • RSI / IFR a favor (+20%)
-     • Médias móveis alinhadas (+15%)
-     • Volume confirmando (+15%)
-     • Notícias e sentimento favoráveis (+10%)
-   - Defina Ponto de Entrada, Stop Loss Técnico (abaixo do suporte para compra ou acima da resistência para venda) e Take Profit (Alvo 1 e Alvo 2) com Relação Risco x Retorno mínima recomendada de 2:1.
+3. Cálculo Rigoroso da Probabilidade Matemática de Acerto (%):
+   - Confluência Técnica:
+     • Exaustão em topo com RSI/IFR > 90 e preço na banda superior de VWAP/ATR -> alta probabilidade de VENDA/CORREÇÃO (70% - 85%).
+     • Rejeição de suporte com RSI < 30 e preço na banda inferior de VWAP -> alta probabilidade de COMPRA (70% - 85%).
+     • Rompimento confirmado com volume expressivo e delta favorável -> probabilidade a favor do rompimento.
+   - Se os fatores técnicos divergirem ou o risco for excessivo, recomende "AGUARDAR" ou aponte a salvaguarda de risco.
+   - Estabeleça sempre Entrada, Stop Loss Técnico e Take Profit 1 e 2 com Relação Risco x Retorno mínima de 2:1.
 
 4. Formato estritamente JSON puro (sem marcações markdown adicionais fora do JSON):
 {
