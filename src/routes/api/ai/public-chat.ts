@@ -515,11 +515,32 @@ export const Route = createFileRoute("/api/ai/public-chat")({
           const querVenderToro = /(?:vend(?:a|er)|abrir\s+venda|fa[çc]a\s+uma\s+venda|ordem\s+de\s+venda)/i.test(combinedMessage);
           const querMoverStopToro = /(?:mov(?:a|er)|ajust(?:e|ar))\s+(?:o\s+)?stop(?:\s+loss)?/i.test(combinedMessage);
           const querMoverGainToro = /(?:mov(?:a|er)|ajust(?:e|ar))\s+(?:o\s+)?(?:gain|take\s+profit)/i.test(combinedMessage);
+          const querAbrirToro = /(?:abr(?:a|ir)|inici(?:e|ar)|mostr(?:e|ar)|coloqu(?:e|ar)\s+na\s+tela|foc(?:ar|e)|veja\s+como\s+funciona|da\s+mesma\s+forma)/i.test(combinedMessage);
           const querSimuladorOuOperar = /(?:simulador|replay|execute\s+opera|acesse\s+e\s+execute|est[áa]\s+aberto\s+no\s+pc|opere|operar\s+no\s+simulador|toro\s+trader|profitchart)/i.test(combinedMessage);
 
           if (isToroContext || querSimuladorOuOperar) {
             // Garante foco imediato e desminimização do Toro Trader sem nenhum prompt de comando (CMD)
             await DesktopVisionAutomation.focarJanela("profitchart");
+
+            if (querAbrirToro && !querAnaliseEDecisao && !querComprarToro && !querVenderToro && !querZerarToro) {
+              const liveCap = await DesktopVisionAutomation.capturarTela();
+              return Response.json({
+                ok: true,
+                reply: "Acessei a estação de trabalho interativa do Windows e trouxe o Toro Trader (ProfitChart) diretamente para o primeiro plano da sua tela física. O software está aberto, desminimizado e focado para as operações.",
+                attachments: liveCap.success && liveCap.base64 ? [
+                  {
+                    name: `Toro_Trader_${Date.now()}.png`,
+                    type: "image/png",
+                    dataUrl: liveCap.base64,
+                  }
+                ] : undefined,
+                transcription: audioTranscription || undefined,
+                modelUsed: "gpt-4o",
+                requestId: `comp_${Date.now().toString(36)}`,
+                conversationId: convId,
+                viaGateway: false,
+              });
+            }
 
             if (querZerarToro) {
               const resZerar = await ToroTraderAutomation.zerarPosicao(openAiKey);

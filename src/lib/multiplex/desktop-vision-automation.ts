@@ -56,7 +56,29 @@ export class DesktopVisionAutomation {
    * Se o Electron não estiver com o servidor ativo, usa o script nativo em PowerShell do Windows.
    */
   public static async capturarTela(): Promise<{ success: boolean; base64: string; message: string; error?: string }> {
-    // 1. Tenta via Electron Bridge local (se ativo)
+    // 1. Tenta via binário nativo Win32 (hug-win32.exe) conectado à estação interativa winsta0
+    const binPath = path.resolve("bin", "hug-win32.exe");
+    const tempDir = "D:\\Desenvolvimento\\Projetos";
+    const tempImg = path.join(tempDir, `_hug_screen_${Date.now()}.png`);
+
+    if (fs.existsSync(binPath)) {
+      try {
+        if (!fs.existsSync(tempDir)) fs.mkdirSync(tempDir, { recursive: true });
+        await execFileAsync(binPath, ["screenshot", tempImg], { windowsHide: true, timeout: 5000 });
+        if (fs.existsSync(tempImg) && fs.statSync(tempImg).size > 1000) {
+          const buffer = fs.readFileSync(tempImg);
+          const base64 = buffer.toString("base64");
+          try { fs.unlinkSync(tempImg); } catch {}
+          return {
+            success: true,
+            base64: `data:image/png;base64,${base64}`,
+            message: "Tela do computador capturada com sucesso via Windows Desktop API.",
+          };
+        }
+      } catch {}
+    }
+
+    // 2. Tenta via Electron Bridge local (se ativo)
     try {
       const electronScreen = await DesktopVisionAutomation.capturarViaElectronBridge();
       if (electronScreen.success && electronScreen.base64) {
@@ -66,10 +88,8 @@ export class DesktopVisionAutomation {
       // Segue para fallback nativo
     }
 
-    // 2. Fallback: Captura via PowerShell / .NET nativo do Windows
-    const tempDir = "D:\\Desenvolvimento\\Projetos";
+    // 3. Fallback: Captura via PowerShell / .NET nativo do Windows
     const tempScript = path.join(tempDir, `_hug_cap_${Date.now()}.ps1`);
-    const tempImg = path.join(tempDir, `_hug_screen_${Date.now()}.png`);
 
     const psCode = `
 Add-Type -AssemblyName System.Windows.Forms
