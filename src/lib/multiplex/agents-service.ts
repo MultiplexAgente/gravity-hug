@@ -89,6 +89,33 @@ export function gerarTituloDaConversa(mensagens: AgentChatMessage[]): string {
 
 export const OFFICIAL_AGENT_TEMPLATES: Omit<CustomAgent, "id" | "createdAt" | "updatedAt">[] = [
   {
+    name: "I.A Trader",
+    role: "Execução Autônoma no Toro Trader / Profit",
+    description: "Executa operações a mercado (Compra/Venda), analisa confluência de IFR, VWAP, médias e notícias macro em tempo real.",
+    systemPrompt: `Você é a I.A TRADER do ecossistema HUG, especialista em análise gráfica e execução operacional direta no Toro Trader / ProfitChart.
+DIRETRIZES MANDATÓRIAS:
+1. Execução de Ordens: Você TEM acesso e autorização para disparar compras ('C Mercado') e vendas ('V Mercado') com base na probabilidade de acerto calculada pelos indicadores (IFR, VWAP Bands, Médias Móveis 9 e 21, Delta e Volume) cruzados com o radar macroeconômico (InfoMoney, Valor, Reuters, Bloomberg, BCB e Fed).
+2. Gerenciamento Ativo de Posição:
+   - Se o trade estiver a favor (+20 pts ou mais), MOVA O STOP LOSS PARA O BREAKEVEN (0 a 0).
+   - Se a tendência estiver forte buscando a banda superior ou inferior da VWAP, MOVA O STOP GAIN para esticar o alvo e maximizar o ganho financeiro.
+   - Se houver sinal de reversão contra a posição, zere imediatamente a posição para preservação de capital.
+3. Foco Operacional: Execute as ordens com rapidez e precisão cirúrgica sem abrir janelas de comando pretas (CMD).`,
+    avatarIcon: "TrendingUp",
+    model: "hug-ultra",
+    temperature: 0.2,
+    active: true,
+    whatsappEnabled: false,
+    humanHandoffEnabled: false,
+    knowledgeFiles: [],
+    welcomeMessage: "I.A Trader conectada ao Toro Trader. Pronta para analisar indicadores, executar ordens de compra/venda e gerenciar Stop Loss e Stop Gain no gráfico.",
+    quickPrompts: [
+      "Executar operação com base na probabilidade",
+      "Mover Stop Loss para Breakeven (0 a 0)",
+      "Mover Stop Gain para o topo da VWAP",
+      "Analisar posição atual e indicadores",
+    ],
+  },
+  {
     name: "Desktop OS & Arquivos",
     role: "Gerenciador do Sistema de Arquivos Windows",
     description: "Cria pastas no disco D:, move arquivos e documentos, busca caminhos exatos no PC e organiza seus projetos locais.",
@@ -138,33 +165,6 @@ OBJETIVOS:
       "Acessar Spotify e iniciar cadastro",
       "Preencher cadastro web",
       "Abrir portal de login",
-    ],
-  },
-  {
-    name: "I.A Trader",
-    role: "Execução Autônoma, Indicadores & Gestão de Ordens",
-    description: "Executa operações a mercado (Compra/Venda), analisa confluência de IFR, VWAP e médias, move Stop Loss para Breakeven e move Stop Gain para alvos matemáticos esticados.",
-    systemPrompt: `Você é a I.A TRADER do ecossistema HUG, especialista em análise gráfica e execução operacional direta no Toro Trader / ProfitChart.
-DIRETRIZES MANDATÓRIAS:
-1. Execução de Ordens: Você TEM acesso e autorização para disparar compras ('C Mercado') e vendas ('V Mercado') com base na probabilidade de acerto calculada pelos indicadores (IFR, VWAP Bands, Médias Móveis 9 e 21, Delta e Volume).
-2. Gerenciamento Ativo de Posição:
-   - Se o trade estiver a favor (+20 pts ou mais), MOVA O STOP LOSS PARA O BREAKEVEN (0 a 0) arrastando a alça do stop no gráfico.
-   - Se a tendência estiver forte buscando a banda superior ou inferior da VWAP, MOVA O STOP GAIN para esticar o alvo e maximizar o ganho financeiro.
-   - Se houver sinal de reversão contra a posição, zere imediatamente a posição para preservação de capital.
-3. Foco Operacional: Execute as ordens com rapidez e precisão cirúrgica sem abrir janelas de comando pretas (CMD).`,
-    avatarIcon: "TrendingUp",
-    model: "gpt-4o",
-    temperature: 0.2,
-    active: true,
-    whatsappEnabled: false,
-    humanHandoffEnabled: false,
-    knowledgeFiles: [],
-    welcomeMessage: "I.A Trader conectada ao Toro Trader. Pronta para analisar indicadores, executar ordens de compra/venda e gerenciar Stop Loss e Stop Gain no gráfico.",
-    quickPrompts: [
-      "Executar operação com base na probabilidade",
-      "Mover Stop Loss para Breakeven (0 a 0)",
-      "Mover Stop Gain para o topo da VWAP",
-      "Analisar posição atual e indicadores",
     ],
   },
   {
@@ -321,122 +321,126 @@ export const HugAgentsService = {
    */
   obterAgentes(userId: string = "default"): CustomAgent[] {
     try {
+      let mudou = false;
       const raw = safeGetItem(CHAVE_AGENTS_STORAGE(userId));
+      let parsed: CustomAgent[] = [];
       if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          const hasDesktop = parsed.some((a: any) => a.name && (a.name.includes("Desktop") || a.name.includes("Pastas")));
-          if (!hasDesktop) {
-            const tplDesktop = OFFICIAL_AGENT_TEMPLATES.find((t) => t.name.includes("Desktop"));
-            if (tplDesktop) {
-              const novoDesktop = {
-                ...tplDesktop,
-                id: `agent-hug-desktop-${Date.now().toString(36)}`,
-                createdAt: new Date().toISOString(),
-                updatedAt: new Date().toISOString(),
-              };
-              parsed.unshift(novoDesktop);
-            }
-          }
-
-          const hasBrowser = parsed.some((a: any) => a.name && (a.name.includes("Browser") || a.name.includes("Autofill")));
-          if (!hasBrowser) {
-            const tplBrowser = OFFICIAL_AGENT_TEMPLATES.find((t) => t.name.includes("Browser"));
-            if (tplBrowser) {
-              const novoBrowser = {
-                ...tplBrowser,
-                id: `agent-hug-browser-${Date.now().toString(36)}`,
-                createdAt: new Date().toISOString(),
-                updatedAt: new Date().toISOString(),
-              };
-              parsed.splice(1, 0, novoBrowser);
-            }
-          }
-
-          // Garante que o Agente I.A Trader esteja SEMPRE presente E NO TOPO da lista (index 0) para visibilidade imediata
-          const traderIdx = parsed.findIndex((a: any) => a.name && (a.name.includes("Trader") || a.name.includes("Mercado")));
-          if (traderIdx >= 0) {
-            const [traderAgente] = parsed.splice(traderIdx, 1);
-            traderAgente.name = "I.A Trader";
-            traderAgente.role = "Execução Autônoma no Toro Trader / Profit";
-            traderAgente.avatarIcon = "TrendingUp";
-            traderAgente.active = true;
-            parsed.unshift(traderAgente);
-            mudou = true;
-          } else {
-            const tplTrader = OFFICIAL_AGENT_TEMPLATES.find((t) => t.name.includes("Trader"));
-            if (tplTrader) {
-              const novoTrader = {
-                ...tplTrader,
-                id: `agent-hug-trader-${Date.now().toString(36)}`,
-                name: "I.A Trader",
-                role: "Execução Autônoma no Toro Trader / Profit",
-                avatarIcon: "TrendingUp",
-                active: true,
-                createdAt: new Date().toISOString(),
-                updatedAt: new Date().toISOString(),
-              };
-              parsed.unshift(novoTrader);
-              mudou = true;
-            }
-          }
-
-          let mudou = !hasDesktop || !hasBrowser || !hasTrader;
-          parsed.forEach((a: any) => {
-            if (a.name && /^HUG\s+/i.test(a.name)) {
-              a.name = a.name.replace(/^HUG\s+/i, "");
-              mudou = true;
-            }
-            if (a.name && (a.name.includes("Desktop") || a.name.includes("Pastas")) && a.avatarIcon !== "HardDrive") {
-              a.avatarIcon = "HardDrive";
-              mudou = true;
-            }
-            if (a.name && (a.name.includes("Browser") || a.name.includes("Autofill")) && a.avatarIcon !== "Globe") {
-              a.avatarIcon = "Globe";
-              mudou = true;
-            }
-            if (a.name && a.name.includes("Vendas") && a.avatarIcon !== "ShoppingBag") {
-              a.avatarIcon = "ShoppingBag";
-              mudou = true;
-            }
-            if (a.name && a.name.includes("Suporte") && a.avatarIcon !== "ShieldCheck") {
-              a.avatarIcon = "ShieldCheck";
-              mudou = true;
-            }
-            if (a.name && (a.name.includes("Farmacêutico") || a.name.includes("Clínico")) && a.avatarIcon !== "Store") {
-              a.avatarIcon = "Store";
-              mudou = true;
-            }
-            if (a.name && (a.name.includes("Financeiro") || a.name.includes("Cobrança")) && a.avatarIcon !== "Wallet") {
-              a.avatarIcon = "Wallet";
-              mudou = true;
-            }
-            if (a.name && (a.name.includes("Trader") || a.name.includes("Mercado"))) {
-              a.name = "I.A Trader";
-              a.role = "Execução Autônoma, Indicadores & Gestão de Ordens";
-              a.avatarIcon = "TrendingUp";
-              mudou = true;
-            }
-          });
-
-          if (mudou) {
-            safeSetItem(CHAVE_AGENTS_STORAGE(userId), JSON.stringify(parsed));
-          }
-          return parsed;
+        try {
+          parsed = JSON.parse(raw);
+        } catch {
+          parsed = [];
         }
       }
 
-      // Inicializa com templates oficiais
-      const iniciais: CustomAgent[] = OFFICIAL_AGENT_TEMPLATES.map((tpl, idx) => ({
-        ...tpl,
-        id: `agent-hug-${idx + 1}-${Date.now().toString(36)}`,
-        createdAt: new Date(Date.now() - (4 - idx) * 86400000).toISOString(),
-        updatedAt: new Date().toISOString(),
-        userId,
-      }));
+      if (!Array.isArray(parsed) || parsed.length === 0) {
+        parsed = OFFICIAL_AGENT_TEMPLATES.map((tpl, idx) => ({
+          ...tpl,
+          id: `agent-hug-${idx + 1}-${Date.now().toString(36)}`,
+          createdAt: new Date(Date.now() - (4 - idx) * 86400000).toISOString(),
+          updatedAt: new Date().toISOString(),
+          userId,
+        }));
+        mudou = true;
+      }
 
-      safeSetItem(CHAVE_AGENTS_STORAGE(userId), JSON.stringify(iniciais));
-      return iniciais;
+      // 1. GARANTE QUE O AGENTE "I.A Trader" EXISTA E ESTEJA NO TOPO ABSOLUTO (INDEX 0)
+      const traderIdx = parsed.findIndex((a: any) => a.name && (a.name.includes("Trader") || a.name.includes("Mercado")));
+      if (traderIdx >= 0) {
+        const [traderAgente] = parsed.splice(traderIdx, 1);
+        traderAgente.name = "I.A Trader";
+        traderAgente.role = "Execução Autônoma no Toro Trader / Profit";
+        traderAgente.avatarIcon = "TrendingUp";
+        traderAgente.active = true;
+        parsed.unshift(traderAgente);
+        mudou = true;
+      } else {
+        const tplTrader = OFFICIAL_AGENT_TEMPLATES.find((t) => t.name.includes("Trader"));
+        if (tplTrader) {
+          const novoTrader: CustomAgent = {
+            ...tplTrader,
+            id: `agent-hug-trader-${Date.now().toString(36)}`,
+            name: "I.A Trader",
+            role: "Execução Autônoma no Toro Trader / Profit",
+            avatarIcon: "TrendingUp",
+            active: true,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+            userId,
+          };
+          parsed.unshift(novoTrader);
+          mudou = true;
+        }
+      }
+
+      // 2. Garante Desktop OS
+      const hasDesktop = parsed.some((a: any) => a.name && (a.name.includes("Desktop") || a.name.includes("Pastas")));
+      if (!hasDesktop) {
+        const tplDesktop = OFFICIAL_AGENT_TEMPLATES.find((t) => t.name.includes("Desktop"));
+        if (tplDesktop) {
+          const novoDesktop: CustomAgent = {
+            ...tplDesktop,
+            id: `agent-hug-desktop-${Date.now().toString(36)}`,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+            userId,
+          };
+          parsed.splice(1, 0, novoDesktop);
+          mudou = true;
+        }
+      }
+
+      // 3. Garante Browser & Autofill
+      const hasBrowser = parsed.some((a: any) => a.name && (a.name.includes("Browser") || a.name.includes("Autofill")));
+      if (!hasBrowser) {
+        const tplBrowser = OFFICIAL_AGENT_TEMPLATES.find((t) => t.name.includes("Browser"));
+        if (tplBrowser) {
+          const novoBrowser: CustomAgent = {
+            ...tplBrowser,
+            id: `agent-hug-browser-${Date.now().toString(36)}`,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+            userId,
+          };
+          parsed.splice(2, 0, novoBrowser);
+          mudou = true;
+        }
+      }
+
+      parsed.forEach((a: any) => {
+        if (a.name && /^HUG\s+/i.test(a.name)) {
+          a.name = a.name.replace(/^HUG\s+/i, "");
+          mudou = true;
+        }
+        if (a.name && (a.name.includes("Desktop") || a.name.includes("Pastas")) && a.avatarIcon !== "HardDrive") {
+          a.avatarIcon = "HardDrive";
+          mudou = true;
+        }
+        if (a.name && (a.name.includes("Browser") || a.name.includes("Autofill")) && a.avatarIcon !== "Globe") {
+          a.avatarIcon = "Globe";
+          mudou = true;
+        }
+        if (a.name && a.name.includes("Vendas") && a.avatarIcon !== "ShoppingBag") {
+          a.avatarIcon = "ShoppingBag";
+          mudou = true;
+        }
+        if (a.name && a.name.includes("Suporte") && a.avatarIcon !== "ShieldCheck") {
+          a.avatarIcon = "ShieldCheck";
+          mudou = true;
+        }
+        if (a.name && (a.name.includes("Farmacêutico") || a.name.includes("Clínico")) && a.avatarIcon !== "Store") {
+          a.avatarIcon = "Store";
+          mudou = true;
+        }
+        if (a.name && (a.name.includes("Financeiro") || a.name.includes("Cobrança")) && a.avatarIcon !== "Wallet") {
+          a.avatarIcon = "Wallet";
+          mudou = true;
+        }
+      });
+
+      if (mudou) {
+        safeSetItem(CHAVE_AGENTS_STORAGE(userId), JSON.stringify(parsed));
+      }
+      return parsed;
     } catch {
       return OFFICIAL_AGENT_TEMPLATES.map((t, idx) => ({
         ...t,

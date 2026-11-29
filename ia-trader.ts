@@ -22,6 +22,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
+import { MacroRadarService } from "./src/lib/multiplex/macro-radar";
 
 const execFileAsync = promisify(execFile);
 
@@ -202,9 +203,16 @@ export class IATraderApp {
       throw new Error("Não foi possível capturar a tela do Toro Trader.");
     }
 
+    let contextoMacro = "";
+    try {
+      contextoMacro = await MacroRadarService.gerarContextoParaPrompt();
+    } catch (e) {}
+
     const prompt = `
 Você é a I.A TRADER — Sistema Autônomo de Execução no ProfitChart / Toro Trader (1280x720).
 Assuma o controle operacional ativo e execute ordens a mercado diretamente na plataforma durante o pregão.
+
+${contextoMacro}
 
 DIRETRIZES OPERACIONAIS DE CONFLUÊNCIA:
 1. Posição Atual: Inspecione se há posição aberta (Comprado, Vendido ou Zerado) com preço e resultado em pontos.
@@ -212,8 +220,8 @@ DIRETRIZES OPERACIONAIS DE CONFLUÊNCIA:
    - Se estiver com lucro (+20 pts ou mais), recomende BREAKEVEN arrastando o Stop Loss para o preço de entrada.
    - Se a tendência seguir forte a favor, recomende MOVER_STOP_GAIN expandindo o alvo para o topo/fundo da VWAP Band.
 3. Decisão de Entrada (Quando Zerado):
-   - Avalie alinhamento de VWAP, Médias Móveis EMA [9] e [21], IFR/RSI [9], Volume e Agressão.
-   - Quando houver alinhamento técnico claro a favor da tendência (ex: Preço acima de VWAP e médias apontando para cima, ou Preço abaixo de VWAP e médias apontando para baixo com agressão vendedora), a probabilidade estatística institucional é SUPERIOR A 85% (>85%).
+   - Avalie alinhamento de VWAP, Médias Móveis EMA [9] e [21], IFR/RSI [9], Volume e Agressão, CRUZANDO OBRIGATORIAMENTE com o Radar Macroeconômico e Notícias acima.
+   - Quando o fluxo técnico confirmar o sentimento macro (ex: notícias/fatores positivos + preço acima da VWAP e médias apontando para cima, ou aversão ao risco + preço abaixo da VWAP e agressão vendedora), a probabilidade estatística institucional é SUPERIOR A 85% (>85%).
    - EMITA A ORDEM IMEDIATA: Defina "acao": "COMPRA" ou "acao": "VENDA" com a probabilidade calculada (ex: 88%, 90%, 92%) para que a boleta execute a mercado IMEDIATAMENTE no simulador.
    - Apenas se o mercado estiver 100% indeciso ou lateral sem nenhum fluxo direcional emita "AGUARDAR".
 

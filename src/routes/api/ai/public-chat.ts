@@ -549,7 +549,7 @@ export const Route = createFileRoute("/api/ai/public-chat")({
             }
 
             if (querPregaoContinuo) {
-              const msgPregao = await IATrader.iniciarPregaoContinuo(openAiKey);
+              const msgPregao = await IATrader.iniciarPregaoContinuo(openAiKey || "");
               return Response.json({
                 ok: true,
                 reply: msgPregao,
@@ -563,7 +563,7 @@ export const Route = createFileRoute("/api/ai/public-chat")({
 
             // Se for ciclo operacional completo da I.A Trader (execução de trade > 85%, mover stop, buscar alvos, gerenciar trade)
             if (querIATraderCiclo || querMoverStopToro || querMoverGainToro || querExecutarOperacao) {
-              const resCiclo = await IATrader.executarCicloOperacional(openAiKey, imgParaAnalise);
+              const resCiclo = await IATrader.executarCicloOperacional(openAiKey || "", imgParaAnalise);
               return Response.json({
                 ok: true,
                 reply: resCiclo.mensagem,
@@ -619,7 +619,7 @@ export const Route = createFileRoute("/api/ai/public-chat")({
               const resAnalise = await FinancialMarketAnalyst.analisarGraficoNaTela({
                 ativo: "WINZ26 (Mini-Índice)",
                 imagemBase64: imgParaAnalise,
-                openAiKey,
+                openAiKey: openAiKey || "",
                 exigirOperacao: querExecutarOperacao || querComprarToro || querVenderToro,
               });
 
@@ -703,7 +703,7 @@ ${resAnalise.mensagemAnalise}${msgOrdem}`;
             }
 
             if (querMoverStopToro) {
-              const resStop = await ToroTraderAutomation.moverStopLossOuGain({ tipo: "loss", openAiKey });
+              const resStop = await ToroTraderAutomation.moverStopLossOuGain({ tipo: "loss", openAiKey: openAiKey || "" });
               return Response.json({
                 ok: true,
                 reply: resStop.mensagem,
@@ -716,7 +716,7 @@ ${resAnalise.mensagemAnalise}${msgOrdem}`;
             }
 
             if (querMoverGainToro) {
-              const resGain = await ToroTraderAutomation.moverStopLossOuGain({ tipo: "gain", openAiKey });
+              const resGain = await ToroTraderAutomation.moverStopLossOuGain({ tipo: "gain", openAiKey: openAiKey || "" });
               return Response.json({
                 ok: true,
                 reply: resGain.mensagem,
@@ -731,7 +731,7 @@ ${resAnalise.mensagemAnalise}${msgOrdem}`;
             if (querSimuladorOuOperar) {
               const resSim = await ToroTraderAutomation.executarOperacaoSimulador({
                 direcao: "COMPRA",
-                openAiKey,
+                openAiKey: openAiKey || "",
               });
               return Response.json({
                 ok: true,

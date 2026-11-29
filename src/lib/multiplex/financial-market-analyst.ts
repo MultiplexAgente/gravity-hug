@@ -15,6 +15,7 @@
  */
 
 import { DesktopVisionAutomation } from "./desktop-vision-automation";
+import { MacroRadarService } from "./macro-radar";
 
 export interface IndicadoresDetectados {
   rsi?: { valor?: number; estado: "sobrecomprado" | "sobrevendido" | "neutro"; divergencia?: boolean };
@@ -163,15 +164,21 @@ export class FinancialMarketAnalyst {
         throw new Error("Não foi possível capturar a tela do gráfico financeiro para inspeção visual.");
       }
 
-      // 1. Busca notícias em tempo real para combinar fundamentos técnicos e catalisadores
+      // 1. Busca notícias e radar macroeconômico em tempo real (InfoMoney, Valor, Reuters, Bloomberg, BCB, Fed, etc.)
       const feedNoticias = await FinancialMarketAnalyst.buscarNoticiasTempoReal(params.ativo);
+      let contextoMacro = "";
+      try {
+        contextoMacro = await MacroRadarService.gerarContextoParaPrompt();
+      } catch (e) {}
 
       // 2. Prompt Analítico Especializado para GPT-4o Vision
       const promptAnalise = `
 Você é o Analista Técnico Quantitativo e Trader Chefe do HUG.
 Você está avaliando o gráfico financeiro na tela do usuário para o ativo: "${params.ativo}".
 
-DADOS DO CONTEXTO DE NOTÍCIAS EM TEMPO REAL:
+${contextoMacro}
+
+DADOS ADICIONAIS DO CONTEXTO DE NOTÍCIAS EM TEMPO REAL:
 - Sentimento das Notícias: ${feedNoticias.sentimentoGeral.toUpperCase()}
 - Manchetes recentes: ${feedNoticias.noticias.map((n) => `• [${n.fonte}] ${n.titulo}`).join("\n") || "Sem catalisadores imediatos."}
 

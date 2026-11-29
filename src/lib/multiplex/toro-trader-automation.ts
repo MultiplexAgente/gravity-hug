@@ -198,13 +198,13 @@ SUA MISSÃO:
     const binPath = path.resolve("bin", "hug-win32.exe");
     if (fs.existsSync(binPath)) {
       try {
-        await execFileAsync(binPath, ["toro_compra", String(targetX), String(targetY)], {
+        await execFileAsync(binPath, ["toro_compra"], {
           windowsHide: true,
           timeout: 6000,
         });
         return {
           sucesso: true,
-          mensagem: `Acessei o Toro Trader na sua tela e executei a ordem de COMPRA A MERCADO no botão C Mercado (coordenadas X=${targetX}, Y=${targetY}). Posição de compra aberta no simulador do ProfitChart.`,
+          mensagem: `Acessei o Toro Trader na sua tela e executei a ordem de COMPRA A MERCADO no botão C Mercado e no Chart Trading. Posição de compra aberta no simulador do ProfitChart.`,
         };
       } catch (e: any) {}
     }
@@ -235,13 +235,13 @@ SUA MISSÃO:
     const binPath = path.resolve("bin", "hug-win32.exe");
     if (fs.existsSync(binPath)) {
       try {
-        await execFileAsync(binPath, ["toro_venda", String(targetX), String(targetY)], {
+        await execFileAsync(binPath, ["toro_venda"], {
           windowsHide: true,
           timeout: 6000,
         });
         return {
           sucesso: true,
-          mensagem: `Acessei o Toro Trader na sua tela e executei a ordem de VENDA A MERCADO no botão V Mercado (coordenadas X=${targetX}, Y=${targetY}). Posição de venda aberta no simulador do ProfitChart.`,
+          mensagem: `Acessei o Toro Trader na sua tela e executei a ordem de VENDA A MERCADO no botão V Mercado e no Chart Trading. Posição de venda aberta no simulador do ProfitChart.`,
         };
       } catch (e: any) {}
     }

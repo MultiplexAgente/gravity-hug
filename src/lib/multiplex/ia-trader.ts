@@ -21,6 +21,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
+import { MacroRadarService } from "./macro-radar";
 import { DesktopVisionAutomation } from "./desktop-vision-automation";
 
 const execFileAsync = promisify(execFile);
@@ -155,9 +156,16 @@ export class IATrader {
       throw new Error("Não foi possível obter imagem da tela do Toro Trader.");
     }
 
+    let contextoMacro = "";
+    try {
+      contextoMacro = await MacroRadarService.gerarContextoParaPrompt();
+    } catch (e) {}
+
     const prompt = `
 Você é a I.A TRADER — Motor Avançado de Execução e Gestão de Posições no ProfitChart / Toro Trader (resolução 1280x720).
-Analise a tela com precisão cirúrgica de trading institucional.
+Analise a tela com precisão cirúrgica de trading institucional cruzando rigorosamente os dados da tela com o Radar Macroeconômico.
+
+${contextoMacro}
 
 IDENTIFIQUE NA TELA:
 1. Posição Atual:

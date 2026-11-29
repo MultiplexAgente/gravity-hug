@@ -595,7 +595,7 @@ export function HugAgentsApp({ onLogout }: Props) {
           </div>
 
           {agentesAbertos && (
-            <div className="space-y-1 transition-all duration-200 max-h-52 overflow-y-auto pr-0.5">
+            <div className="space-y-1 transition-all duration-200 max-h-72 overflow-y-auto pr-0.5 scrollbar-thin">
               {agentes.map((ag) => {
                 const IconComp = ICON_MAP[ag.avatarIcon] || MessageSquare;
                 const selecionado = agenteAtivo?.id === ag.id;
@@ -632,8 +632,11 @@ export function HugAgentsApp({ onLogout }: Props) {
                     </div>
 
                     <div className="flex items-center gap-1">
-                      {ag.whatsappEnabled && (
-                        <span className="size-1.5 rounded-full bg-emerald-400 shrink-0" title="WhatsApp Ativo" />
+                      {(ag.whatsappEnabled || ag.active) && (
+                        <span
+                          className="size-1.5 rounded-full bg-emerald-400 shrink-0"
+                          title={ag.whatsappEnabled ? "WhatsApp Ativo" : "Agente Ativo"}
+                        />
                       )}
                       <button
                         type="button"
