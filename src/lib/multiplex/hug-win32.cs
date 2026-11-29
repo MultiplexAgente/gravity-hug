@@ -482,29 +482,7 @@ namespace HugAutomation
             return false;
         }
 
-        static void ChartTradingOrder(bool isBuy, int targetY = 0)
-        {
-            EnsureToroOpenAndFocused();
-            Thread.Sleep(200);
-
-            byte modifier = isBuy ? (byte)0x10 : (byte)0x12; // Shift para compra, Alt para venda
-            keybd_event(modifier, 0, 0, 0);
-            Thread.Sleep(100);
-
-            int x = 800; // Centro do gráfico ativo (662 a 1000)
-            int y = targetY > 0 ? targetY : 280;
-
-            SetCursorPos(x, y);
-            Thread.Sleep(80);
-
-            mouse_event(MOUSEEVENTF_LEFTDOWN, 0, 0, 0, 0);
-            Thread.Sleep(100);
-            mouse_event(MOUSEEVENTF_LEFTUP, 0, 0, 0, 0);
-            Thread.Sleep(80);
-
-            keybd_event(modifier, 0, 2, 0); // KEYUP
-            Thread.Sleep(100);
-        }
+        // ChartTradingOrder removido: NUNCA colocar ordens limitadas/pregadas no gráfico. Apenas execução direta no botão de Mercado.
 
         static void DumpMenus()
         {
@@ -654,41 +632,41 @@ namespace HugAutomation
                 else if (cmd == "toro_compra")
                 {
                     EnsureToroOpenAndFocused();
-                    Thread.Sleep(200);
+                    Thread.Sleep(150);
 
-                    int targetX = args.Length >= 3 ? int.Parse(args[1]) : 1104;
-                    int targetY = args.Length >= 3 ? int.Parse(args[2]) : 258;
+                    // Botão C Mercado (Compra a Mercado na boleta Chart Trading - X=1148, Y=382)
+                    int targetX = args.Length >= 3 ? int.Parse(args[1]) : 1148;
+                    int targetY = args.Length >= 3 ? int.Parse(args[2]) : 382;
 
-                    Console.WriteLine("DISPARANDO COMPRA A MERCADO em (" + targetX + ", " + targetY + ")...");
+                    Console.WriteLine("DISPARANDO COMPRA A MERCADO no botao C Mercado (" + targetX + ", " + targetY + ")...");
                     Click(targetX, targetY, "click");
-                    Thread.Sleep(120);
-                    ChartTradingOrder(true, 280);
+                    Thread.Sleep(100);
                 }
                 else if (cmd == "toro_venda")
                 {
                     EnsureToroOpenAndFocused();
-                    Thread.Sleep(200);
+                    Thread.Sleep(150);
 
-                    int targetX = args.Length >= 3 ? int.Parse(args[1]) : 1156;
-                    int targetY = args.Length >= 3 ? int.Parse(args[2]) : 258;
+                    // Botão V Mercado (Venda a Mercado na boleta Chart Trading - X=1225, Y=382)
+                    int targetX = args.Length >= 3 ? int.Parse(args[1]) : 1225;
+                    int targetY = args.Length >= 3 ? int.Parse(args[2]) : 382;
 
-                    Console.WriteLine("DISPARANDO VENDA A MERCADO em (" + targetX + ", " + targetY + ")...");
+                    Console.WriteLine("DISPARANDO VENDA A MERCADO no botao V Mercado (" + targetX + ", " + targetY + ")...");
                     Click(targetX, targetY, "click");
-                    Thread.Sleep(120);
-                    ChartTradingOrder(false, 280);
+                    Thread.Sleep(100);
                 }
                 else if (cmd == "toro_zerar")
                 {
                     EnsureToroOpenAndFocused();
-                    Thread.Sleep(200);
+                    Thread.Sleep(150);
 
-                    int targetX = 1104;
-                    int targetY = 328;
+                    // Botão Cancelar ordens + Zerar (cancela ordens pendentes e zera posição - X=1190, Y=477)
+                    int targetX = 1190;
+                    int targetY = 477;
 
-                    Console.WriteLine("DISPARANDO ZERAR em (" + targetX + ", " + targetY + ")...");
+                    Console.WriteLine("DISPARANDO CANCELAR ORDENS + ZERAR em (" + targetX + ", " + targetY + ")...");
                     Click(targetX, targetY, "click");
                     Thread.Sleep(100);
-                    PressCtrlZ();
                 }
                 else if (cmd == "alt_key" && args.Length >= 2)
                 {

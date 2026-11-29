@@ -140,7 +140,7 @@ export class IATraderApp {
   }
 
   /**
-   * Disparar Compra a Mercado (botão C Mercado dinâmico)
+   * Disparar Compra a Mercado (botão C Mercado)
    */
   public static async comprar(): Promise<boolean> {
     await IATraderApp.focarToroTrader();
@@ -148,11 +148,11 @@ export class IATraderApp {
       await execFileAsync(IATraderApp.binPath, ["toro_compra"], { windowsHide: true, timeout: 5000 });
       return true;
     }
-    return IATraderApp.clicar(1150, 495);
+    return IATraderApp.clicar(1148, 382);
   }
 
   /**
-   * Disparar Venda a Mercado (botão V Mercado dinâmico)
+   * Disparar Venda a Mercado (botão V Mercado)
    */
   public static async vender(): Promise<boolean> {
     await IATraderApp.focarToroTrader();
@@ -160,11 +160,11 @@ export class IATraderApp {
       await execFileAsync(IATraderApp.binPath, ["toro_venda"], { windowsHide: true, timeout: 5000 });
       return true;
     }
-    return IATraderApp.clicar(1230, 495);
+    return IATraderApp.clicar(1225, 382);
   }
 
   /**
-   * Zerar posições e ordens
+   * Zerar posições e ordens (botão Cancelar ordens + Zerar)
    */
   public static async zerar(): Promise<boolean> {
     await IATraderApp.focarToroTrader();
@@ -172,7 +172,7 @@ export class IATraderApp {
       await execFileAsync(IATraderApp.binPath, ["toro_zerar"], { windowsHide: true, timeout: 5000 });
       return true;
     }
-    return IATraderApp.clicar(1132, 560);
+    return IATraderApp.clicar(1190, 477);
   }
 
   /**

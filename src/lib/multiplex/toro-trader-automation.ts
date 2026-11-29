@@ -191,8 +191,8 @@ SUA MISSÃO:
    * 2. Executa Compra a Mercado no Toro Trader (botão C Mercado)
    */
   public static async comprarMercado(openAiKey?: string): Promise<{ sucesso: boolean; mensagem: string }> {
-    const targetX = 1092;
-    const targetY = 350;
+    const targetX = 1148;
+    const targetY = 382;
 
     // 1. Executa via binário nativo silencioso (hug-win32.exe) que abre/foca e clica sem abrir nenhum CMD
     const binPath = path.resolve("bin", "hug-win32.exe");
@@ -204,7 +204,7 @@ SUA MISSÃO:
         });
         return {
           sucesso: true,
-          mensagem: `Acessei o Toro Trader na sua tela e executei a ordem de COMPRA A MERCADO no botão C Mercado e no Chart Trading. Posição de compra aberta no simulador do ProfitChart.`,
+          mensagem: `Acessei o Toro Trader na sua tela e executei a ordem de COMPRA A MERCADO diretamente no botão C Mercado (X=1148, Y=382). Ordem a mercado disparada instantaneamente no ProfitChart.`,
         };
       } catch (e: any) {}
     }
@@ -215,7 +215,7 @@ SUA MISSÃO:
     if (clickRes.success) {
       return {
         sucesso: true,
-        mensagem: `Ordem de COMPRA A MERCADO (botão C Mercado) disparada no Toro Trader (clique nas coordenadas X=${targetX}, Y=${targetY}). Posição de compra aberta no simulador do ProfitChart.`,
+        mensagem: `Ordem de COMPRA A MERCADO (botão C Mercado) disparada no Toro Trader (clique nas coordenadas X=${targetX}, Y=${targetY}). Ordem a mercado disparada no simulador do ProfitChart.`,
       };
     }
 
@@ -229,8 +229,8 @@ SUA MISSÃO:
    * 3. Executa Venda a Mercado no Toro Trader (botão V Mercado)
    */
   public static async venderMercado(openAiKey?: string): Promise<{ sucesso: boolean; mensagem: string }> {
-    const targetX = 1172;
-    const targetY = 350;
+    const targetX = 1225;
+    const targetY = 382;
 
     const binPath = path.resolve("bin", "hug-win32.exe");
     if (fs.existsSync(binPath)) {
@@ -241,7 +241,7 @@ SUA MISSÃO:
         });
         return {
           sucesso: true,
-          mensagem: `Acessei o Toro Trader na sua tela e executei a ordem de VENDA A MERCADO no botão V Mercado e no Chart Trading. Posição de venda aberta no simulador do ProfitChart.`,
+          mensagem: `Acessei o Toro Trader na sua tela e executei a ordem de VENDA A MERCADO diretamente no botão V Mercado (X=1225, Y=382). Ordem a mercado disparada instantaneamente no ProfitChart.`,
         };
       } catch (e: any) {}
     }
@@ -251,7 +251,7 @@ SUA MISSÃO:
     if (clickRes.success) {
       return {
         sucesso: true,
-        mensagem: `Ordem de VENDA A MERCADO (botão V Mercado) disparada no Toro Trader (clique nas coordenadas X=${targetX}, Y=${targetY}). Posição de venda aberta no simulador do ProfitChart.`,
+        mensagem: `Ordem de VENDA A MERCADO (botão V Mercado) disparada no Toro Trader (clique nas coordenadas X=${targetX}, Y=${targetY}). Ordem a mercado disparada no simulador do ProfitChart.`,
       };
     }
 
@@ -265,8 +265,8 @@ SUA MISSÃO:
    * 4. Fecha / Zera a posição atual no Toro Trader (Zerar e Cancelar Ordens)
    */
   public static async zerarPosicao(openAiKey?: string): Promise<{ sucesso: boolean; mensagem: string }> {
-    let targetX = 1132;
-    let targetY = 398;
+    let targetX = 1190;
+    let targetY = 477;
 
     if (openAiKey) {
       try {
