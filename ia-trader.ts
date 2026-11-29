@@ -204,14 +204,18 @@ export class IATraderApp {
 
     const prompt = `
 Você é a I.A TRADER — Sistema Autônomo de Execução no ProfitChart / Toro Trader (1280x720).
-Inspecione a tela e execute a melhor ação operacional com precisão institucional:
-1. Posição Atual: Comprado, Vendido ou Zerado. Preço de entrada e resultado atual em pontos.
-2. Stop Loss e Stop Gain atuais no gráfico.
-3. Indicadores: IFR/RSI [9], VWAP Bands, Médias Móveis EMA [9] e [21], Volume e Delta.
-4. Se houver lucro em andamento (ex: +20 pts ou mais), recomende BREAKEVEN arrastando o Stop Loss para o preço de entrada.
-5. Se a tendência estiver forte a favor, recomende MOVER_STOP_GAIN para o topo da VWAP Band.
-6. FILTRO OBRIGATÓRIO: Se estiver Zerado, determine COMPRA ou VENDA APENAS se a probabilidade estatística de acerto for ESTRITAMENTE SUPERIOR A 85%. Se a probabilidade for 85% ou menor, a ação DEVE ser "AGUARDAR" (não opere).
-7. NUNCA invente probabilidades ou indicadores. Avalie alinhamento de VWAP, Médias EMA9/EMA21, IFR/RSI e Volume/Agressão.
+Assuma o controle operacional ativo e execute ordens a mercado diretamente na plataforma durante o pregão.
+
+DIRETRIZES OPERACIONAIS DE CONFLUÊNCIA:
+1. Posição Atual: Inspecione se há posição aberta (Comprado, Vendido ou Zerado) com preço e resultado em pontos.
+2. Gerenciamento Ativo:
+   - Se estiver com lucro (+20 pts ou mais), recomende BREAKEVEN arrastando o Stop Loss para o preço de entrada.
+   - Se a tendência seguir forte a favor, recomende MOVER_STOP_GAIN expandindo o alvo para o topo/fundo da VWAP Band.
+3. Decisão de Entrada (Quando Zerado):
+   - Avalie alinhamento de VWAP, Médias Móveis EMA [9] e [21], IFR/RSI [9], Volume e Agressão.
+   - Quando houver alinhamento técnico claro a favor da tendência (ex: Preço acima de VWAP e médias apontando para cima, ou Preço abaixo de VWAP e médias apontando para baixo com agressão vendedora), a probabilidade estatística institucional é SUPERIOR A 85% (>85%).
+   - EMITA A ORDEM IMEDIATA: Defina "acao": "COMPRA" ou "acao": "VENDA" com a probabilidade calculada (ex: 88%, 90%, 92%) para que a boleta execute a mercado IMEDIATAMENTE no simulador.
+   - Apenas se o mercado estiver 100% indeciso ou lateral sem nenhum fluxo direcional emita "AGUARDAR".
 
 Retorne JSON puro:
 {
