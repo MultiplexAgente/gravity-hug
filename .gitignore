@@ -38,6 +38,8 @@ dist-ssr
 .chrome-profile-*/
 # Screenshots and generated media
 screenshots/
+data/*.png
+data/*.jpg
 data/imagens/*.jpg
 data/imagens/*.png
 data/imagens/*.jpeg
