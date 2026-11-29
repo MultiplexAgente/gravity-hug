@@ -15,10 +15,11 @@
 import fs from "node:fs";
 import path from "node:path";
 import http from "node:http";
-import { exec, spawn } from "node:child_process";
+import { exec, spawn, execFile } from "node:child_process";
 import { promisify } from "node:util";
 
 const execAsync = promisify(exec);
+const execFileAsync = promisify(execFile);
 
 export interface WindowInfo {
   id: number;
@@ -167,6 +168,25 @@ try {
     y: number,
     tipo: "click" | "double_click" | "right_click" = "click"
   ): Promise<ComputerActionResult> {
+    // 1. Tenta via binário nativo compilado sem console GUI (hug-win32.exe) - Zero CMD, ultra-rápido
+    const binPath = path.resolve("bin", "hug-win32.exe");
+    if (fs.existsSync(binPath)) {
+      try {
+        await execFileAsync(binPath, ["click", String(Math.round(x)), String(Math.round(y)), tipo], {
+          windowsHide: true,
+          timeout: 4000,
+        });
+        return {
+          success: true,
+          action: tipo,
+          message: `Clique executado com sucesso nas coordenadas X=${x}, Y=${y} (${tipo}).`,
+          data: { x, y, tipo },
+        };
+      } catch (err: any) {
+        // Segue para fallback nativo
+      }
+    }
+
     const tempDir = "D:\\Desenvolvimento\\Projetos";
     const tempScript = path.join(tempDir, `_hug_click_${Date.now()}.ps1`);
 
@@ -218,7 +238,10 @@ Write-Output "OK"
       if (!fs.existsSync(tempDir)) fs.mkdirSync(tempDir, { recursive: true });
       fs.writeFileSync(tempScript, psCode, "utf8");
 
-      await execAsync(`powershell.exe -NoProfile -ExecutionPolicy Bypass -File "${tempScript}"`, { timeout: 8000 });
+      await execAsync(`powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "${tempScript}"`, {
+        timeout: 8000,
+        windowsHide: true,
+      });
       try { fs.unlinkSync(tempScript); } catch {}
 
       return {
@@ -249,6 +272,30 @@ Write-Output "OK"
     destinoY: number,
     passos: number = 20
   ): Promise<ComputerActionResult> {
+    const binPath = path.resolve("bin", "hug-win32.exe");
+    if (fs.existsSync(binPath)) {
+      try {
+        await execFileAsync(
+          binPath,
+          [
+            "drag",
+            String(Math.round(origemX)),
+            String(Math.round(origemY)),
+            String(Math.round(destinoX)),
+            String(Math.round(destinoY)),
+            String(Math.max(10, passos)),
+          ],
+          { windowsHide: true, timeout: 6000 }
+        );
+        return {
+          success: true,
+          action: "drag_and_drop",
+          message: `Arrasto de mouse concluído com sucesso de (${origemX}, ${origemY}) para (${destinoX}, ${destinoY}).`,
+          data: { origemX, origemY, destinoX, destinoY },
+        };
+      } catch (err: any) {}
+    }
+
     const tempDir = "D:\\Desenvolvimento\\Projetos";
     const tempScript = path.join(tempDir, `_hug_drag_${Date.now()}.ps1`);
 
@@ -296,7 +343,10 @@ Write-Output "OK"
       if (!fs.existsSync(tempDir)) fs.mkdirSync(tempDir, { recursive: true });
       fs.writeFileSync(tempScript, psCode, "utf8");
 
-      await execAsync(`powershell.exe -NoProfile -ExecutionPolicy Bypass -File "${tempScript}"`, { timeout: 12000 });
+      await execAsync(`powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "${tempScript}"`, {
+        timeout: 12000,
+        windowsHide: true,
+      });
       try { fs.unlinkSync(tempScript); } catch {}
 
       return {
@@ -481,6 +531,19 @@ Write-Output "OK"
    * 6. Foca / traz para o primeiro plano uma janela pelo título ou nome do processo.
    */
   public static async focarJanela(termoTituloOuProcesso: string): Promise<ComputerActionResult> {
+    const binPath = path.resolve("bin", "hug-win32.exe");
+    if (fs.existsSync(binPath)) {
+      try {
+        await execFileAsync(binPath, ["focus", termoTituloOuProcesso], { windowsHide: true, timeout: 4000 });
+        return {
+          success: true,
+          action: "focus_window",
+          message: `Janela "${termoTituloOuProcesso}" trazida para o primeiro plano com sucesso.`,
+          data: { titulo: termoTituloOuProcesso },
+        };
+      } catch (e: any) {}
+    }
+
     const tempDir = "D:\\Desenvolvimento\\Projetos";
     const tempScript = path.join(tempDir, `_hug_focus_${Date.now()}.ps1`);
 
@@ -514,8 +577,9 @@ if ($proc -and $proc.MainWindowHandle -ne [IntPtr]::Zero) {
       if (!fs.existsSync(tempDir)) fs.mkdirSync(tempDir, { recursive: true });
       fs.writeFileSync(tempScript, psCode, "utf8");
 
-      const { stdout } = await execAsync(`powershell.exe -NoProfile -ExecutionPolicy Bypass -File "${tempScript}"`, {
+      const { stdout } = await execAsync(`powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "${tempScript}"`, {
         timeout: 6000,
+        windowsHide: true,
       });
       try { fs.unlinkSync(tempScript); } catch {}
 
@@ -568,12 +632,22 @@ if ($proc -and $proc.MainWindowHandle -ne [IntPtr]::Zero) {
     const cmdFinal = aliasMap[cmd.toLowerCase()] || cmd;
 
     try {
-      const child = spawn("cmd.exe", ["/c", "start", "", cmdFinal], {
-        detached: true,
-        stdio: "ignore",
-        windowsHide: false,
-      });
-      child.unref();
+      const binPath = path.resolve("bin", "hug-win32.exe");
+      if (fs.existsSync(binPath)) {
+        const child = spawn(binPath, ["open", cmdFinal], {
+          detached: true,
+          stdio: "ignore",
+          windowsHide: true,
+        });
+        child.unref();
+      } else {
+        const child = spawn("powershell.exe", ["-NoProfile", "-WindowStyle", "Hidden", "-Command", `Start-Process "${cmdFinal}"`], {
+          detached: true,
+          stdio: "ignore",
+          windowsHide: true,
+        });
+        child.unref();
+      }
 
       return {
         success: true,

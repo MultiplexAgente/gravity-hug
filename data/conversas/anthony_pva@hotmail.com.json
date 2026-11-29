@@ -78,7 +78,7 @@
     "agentId": "agent-hug-desktop-mwz0330i",
     "title": "ABRA A PASTA DE IMAGEMS DA LOCA TUDO FERRAMENTAS",
     "createdAt": "2026-11-27T02:26:38.621Z",
-    "updatedAt": "2026-11-28T01:20:30.062Z",
+    "updatedAt": "2026-11-29T02:19:33.784Z",
     "messages": [
       {
         "id": "msg-usr-1795741233107",
@@ -375,6 +375,19 @@
         "role": "assistant",
         "content": "A pasta \"NovaPasta\" foi aberta com sucesso na sua tela no Windows Explorer (C:\\Users\\antho\\OneDrive\\Área de Trabalho\\NovaPasta).",
         "createdAt": "2026-11-28T01:20:30.046Z",
+        "agentId": "agent-hug-desktop-mwz0330i"
+      },
+      {
+        "id": "msg-usr-1795918757330",
+        "role": "user",
+        "content": "FAÇA UMA COMPRA NO TORO TRADER AG",
+        "createdAt": "2026-11-29T02:19:17.330Z"
+      },
+      {
+        "id": "msg-agt-1795918773742",
+        "role": "assistant",
+        "content": "Ordem de COMPRA A MERCADO (botão C Mercado) disparada no Toro Trader (clique nas coordenadas X=1092, Y=350). Posição de compra aberta no simulador do ProfitChart.",
+        "createdAt": "2026-11-29T02:19:33.742Z",
         "agentId": "agent-hug-desktop-mwz0330i"
       }
     ]

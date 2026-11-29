@@ -17,7 +17,13 @@
  * 4. Salvaguardas & Gestão de Risco do Trader
  */
 
+import fs from "node:fs";
+import path from "node:path";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import { DesktopVisionAutomation } from "./desktop-vision-automation";
+
+const execFileAsync = promisify(execFile);
 
 export interface ToroTraderControles {
   detectado: boolean;
@@ -185,9 +191,6 @@ SUA MISSÃO:
    * 2. Executa Compra a Mercado no Toro Trader (botão C Mercado)
    */
   public static async comprarMercado(openAiKey?: string): Promise<{ sucesso: boolean; mensagem: string }> {
-    // 1. Traz a janela do Toro Trader para frente se necessário
-    await DesktopVisionAutomation.focarJanela("profitchart");
-
     let targetX = 1092;
     let targetY = 350;
 
@@ -203,6 +206,23 @@ SUA MISSÃO:
       } catch {}
     }
 
+    // 1. Executa via binário nativo silencioso (hug-win32.exe) que abre/foca e clica sem abrir nenhum CMD
+    const binPath = path.resolve("bin", "hug-win32.exe");
+    if (fs.existsSync(binPath)) {
+      try {
+        await execFileAsync(binPath, ["toro_compra", String(targetX), String(targetY)], {
+          windowsHide: true,
+          timeout: 6000,
+        });
+        return {
+          sucesso: true,
+          mensagem: `Acessei o Toro Trader na sua tela e executei a ordem de COMPRA A MERCADO no botão C Mercado (coordenadas X=${targetX}, Y=${targetY}). Posição de compra aberta no simulador do ProfitChart.`,
+        };
+      } catch (e: any) {}
+    }
+
+    // Fallback padrão
+    await DesktopVisionAutomation.focarJanela("profitchart");
     const clickRes = await DesktopVisionAutomation.clicarMouse(targetX, targetY, "click");
     if (clickRes.success) {
       return {
@@ -221,8 +241,6 @@ SUA MISSÃO:
    * 3. Executa Venda a Mercado no Toro Trader (botão V Mercado)
    */
   public static async venderMercado(openAiKey?: string): Promise<{ sucesso: boolean; mensagem: string }> {
-    await DesktopVisionAutomation.focarJanela("profitchart");
-
     let targetX = 1172;
     let targetY = 350;
 
@@ -237,6 +255,21 @@ SUA MISSÃO:
       } catch {}
     }
 
+    const binPath = path.resolve("bin", "hug-win32.exe");
+    if (fs.existsSync(binPath)) {
+      try {
+        await execFileAsync(binPath, ["toro_venda", String(targetX), String(targetY)], {
+          windowsHide: true,
+          timeout: 6000,
+        });
+        return {
+          sucesso: true,
+          mensagem: `Acessei o Toro Trader na sua tela e executei a ordem de VENDA A MERCADO no botão V Mercado (coordenadas X=${targetX}, Y=${targetY}). Posição de venda aberta no simulador do ProfitChart.`,
+        };
+      } catch (e: any) {}
+    }
+
+    await DesktopVisionAutomation.focarJanela("profitchart");
     const clickRes = await DesktopVisionAutomation.clicarMouse(targetX, targetY, "click");
     if (clickRes.success) {
       return {
@@ -255,8 +288,6 @@ SUA MISSÃO:
    * 4. Fecha / Zera a posição atual no Toro Trader (Zerar e Cancelar Ordens)
    */
   public static async zerarPosicao(openAiKey?: string): Promise<{ sucesso: boolean; mensagem: string }> {
-    await DesktopVisionAutomation.focarJanela("profitchart");
-
     let targetX = 1132;
     let targetY = 398;
 
@@ -271,6 +302,21 @@ SUA MISSÃO:
       } catch {}
     }
 
+    const binPath = path.resolve("bin", "hug-win32.exe");
+    if (fs.existsSync(binPath)) {
+      try {
+        await execFileAsync(binPath, ["toro_zerar"], {
+          windowsHide: true,
+          timeout: 6000,
+        });
+        return {
+          sucesso: true,
+          mensagem: `Acessei o Toro Trader na sua tela e executei o comando de ZERAR posição e cancelar todas as ordens abertas no simulador do ProfitChart.`,
+        };
+      } catch (e: any) {}
+    }
+
+    await DesktopVisionAutomation.focarJanela("profitchart");
     const clickRes = await DesktopVisionAutomation.clicarMouse(targetX, targetY, "click");
     if (clickRes.success) {
       return {
