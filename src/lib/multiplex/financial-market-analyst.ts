@@ -294,9 +294,9 @@ SUAS DIRETRIZES TÉCNICAS DE ANÁLISE:
 
       const setupFinal: TradeSetup = {
         ativo: params.ativo,
-        direcao: parsed.direcao || "AGUARDAR",
-        forcaRecomendacao: parsed.forcaRecomendacao || "MODERADA",
-        probabilidadeAcertoPercentual: parsed.probabilidadeAcertoPercentual || 50,
+        direcao: String(parsed.direcao || "AGUARDAR").toUpperCase().includes("COMPRA") ? "COMPRA" : String(parsed.direcao || "").toUpperCase().includes("VENDA") ? "VENDA" : "AGUARDAR",
+        forcaRecomendacao: (String(parsed.forcaRecomendacao || "MODERADA").toUpperCase().includes("FORTE") ? "FORTE" : "MODERADA") as any,
+        probabilidadeAcertoPercentual: Number(parsed.probabilidadeAcertoPercentual) || 50,
         precoAtualAproximado: parsed.precoAtualAproximado,
         entradaSugerida: parsed.entradaSugerida,
         stopLossSugerido: parsed.stopLossSugerido,
