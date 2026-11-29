@@ -236,11 +236,11 @@ REGRAS MANDATÓRIAS DE ANÁLISE DOS INDICADORES E CÁLCULO DE PROBABILIDADE:
    - probabilidadeVenda: percentual estatístico estimado (0 a 100)
    - maiorProbabilidade: o maior valor entre compra e venda
 
-3. DIRETRIZES DE EXECUÇÃO DIRETA COM FILTRO DE 75%:
+3. DIRETRIZES DE EXECUÇÃO DIRETA COM FILTRO DE 65%:
    - Se estiver ZERADO:
-     • Se probabilidadeCompra > 75%: A ação DEVE SER "COMPRA" para disparar 'C Mercado'.
-     • Se probabilidadeVenda > 75%: A ação DEVE SER "VENDA" para disparar 'V Mercado'.
-     • Se a maior probabilidade for <= 75%: Defina "acao": "AGUARDAR" e justifique o que falta para atingir os 75%.
+     • Se probabilidadeCompra > 65%: A ação DEVE SER "COMPRA" para disparar 'C Mercado'.
+     • Se probabilidadeVenda > 65%: A ação DEVE SER "VENDA" para disparar 'V Mercado'.
+     • Se a maior probabilidade for <= 65%: Defina "acao": "AGUARDAR" e justifique o que falta para atingir os 65%.
    - Se já estiver POSICIONADO:
      • BREAKEVEN: Se o lucro estiver em +20 pts ou mais, recomende "BREAKEVEN" para puxar o Stop Loss ao preço de entrada (0 a 0).
      • MOVER_STOP_GAIN: Se a confluência indicar continuação forte buscando o teto/fundo da VWAP, recomende "MOVER_STOP_GAIN".
@@ -310,13 +310,13 @@ Retorne EXCLUSIVAMENTE formato JSON puro:
     const probFinal = Number(parsed.analiseProbabilidade?.maiorProbabilidade) || Number(parsed.probabilidade) || Math.max(probCompra, probVenda);
 
     let acao = parsed.acao || "AGUARDAR";
-    // Execução rigorosa conforme probabilidade da própria análise (limite de 75%)
+    // Execução rigorosa conforme probabilidade da própria análise (limite de 65%)
     if (posicao.status === "zerado") {
-      if (probCompra > 75 && probCompra >= probVenda) {
+      if (probCompra > 65 && probCompra >= probVenda) {
         acao = "COMPRA";
-      } else if (probVenda > 75 && probVenda > probCompra) {
+      } else if (probVenda > 65 && probVenda > probCompra) {
         acao = "VENDA";
-      } else if ((acao === "COMPRA" || acao === "VENDA") && probFinal <= 75) {
+      } else if ((acao === "COMPRA" || acao === "VENDA") && probFinal <= 65) {
         acao = "AGUARDAR";
       }
     }
@@ -337,14 +337,14 @@ Retorne EXCLUSIVAMENTE formato JSON puro:
       const dY = parsed.arrasto?.destinoY || 165;
       await IATraderApp.arrastar(oX, oY, dX, dY, 30);
       statusExecucao = `🎯 **STOP GAIN ESTICADO PARA NOVO ALVO:**\nArrastado no gráfico de Y=${oY} para Y=${dY} (Topo da VWAP Band). Alvo expandido com confluência de ${probFinal}%!`;
-    } else if ((acao === "COMPRA" || acao === "VENDA") && probFinal <= 75) {
-      statusExecucao = `⏸️ **OPERAÇÃO NÃO EXECUTADA (FILTRO DE 75%):**\nProbabilidade calculada de ${probFinal}% não atingiu o critério mínimo obrigatório (> 75%). Permanece em observação.\nFundamento: ${parsed.justificativa || parsed.analiseProbabilidade?.fundamentoEstatistico || "Aguardando confluência plena de indicadores."}`;
+    } else if ((acao === "COMPRA" || acao === "VENDA") && probFinal <= 65) {
+      statusExecucao = `⏸️ **OPERAÇÃO NÃO EXECUTADA (FILTRO DE 65%):**\nProbabilidade calculada de ${probFinal}% não atingiu o critério mínimo obrigatório (> 65%). Permanece em observação.\nFundamento: ${parsed.justificativa || parsed.analiseProbabilidade?.fundamentoEstatistico || "Aguardando confluência plena de indicadores."}`;
     } else if (acao === "COMPRA") {
       await IATraderApp.comprar();
-      statusExecucao = `🟢 **ORDEM DE COMPRA EXECUTADA A MERCADO:**\nDisparado clique físico no botão C Mercado com ${probFinal}% de probabilidade da análise.\nFundamento: ${parsed.justificativa || parsed.analiseProbabilidade?.fundamentoEstatistico || "Confluência de indicadores superior a 75%."}`;
+      statusExecucao = `🟢 **ORDEM DE COMPRA EXECUTADA A MERCADO:**\nDisparado clique físico no botão C Mercado com ${probFinal}% de probabilidade da análise.\nFundamento: ${parsed.justificativa || parsed.analiseProbabilidade?.fundamentoEstatistico || "Confluência de indicadores superior a 65%."}`;
     } else if (acao === "VENDA") {
       await IATraderApp.vender();
-      statusExecucao = `🔴 **ORDEM DE VENDA EXECUTADA A MERCADO:**\nDisparado clique físico no botão V Mercado com ${probFinal}% de probabilidade da análise.\nFundamento: ${parsed.justificativa || parsed.analiseProbabilidade?.fundamentoEstatistico || "Confluência de indicadores superior a 75%."}`;
+      statusExecucao = `🔴 **ORDEM DE VENDA EXECUTADA A MERCADO:**\nDisparado clique físico no botão V Mercado com ${probFinal}% de probabilidade da análise.\nFundamento: ${parsed.justificativa || parsed.analiseProbabilidade?.fundamentoEstatistico || "Confluência de indicadores superior a 65%."}`;
     } else if (acao === "ZERAR") {
       await IATraderApp.zerar();
       statusExecucao = `⚡ **POSIÇÃO ENCERRADA A MERCADO (ZERAR):**\nPosição e ordens canceladas imediatamente no botão Zerar.`;
