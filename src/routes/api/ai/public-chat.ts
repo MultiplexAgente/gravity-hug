@@ -532,12 +532,19 @@ export const Route = createFileRoute("/api/ai/public-chat")({
               ? (typeof images[0] === "string" ? images[0] : (images[0] as any)?.dataUrl)
               : undefined;
 
-            // Se for ciclo operacional completo da I.A Trader (mover stop, buscar alvos, gerenciar trade)
-            if (querIATraderCiclo || querMoverStopToro || querMoverGainToro) {
+            // Se for ciclo operacional completo da I.A Trader (execução de trade > 85%, mover stop, buscar alvos, gerenciar trade)
+            if (querIATraderCiclo || querMoverStopToro || querMoverGainToro || querExecutarOperacao) {
               const resCiclo = await IATrader.executarCicloOperacional(openAiKey, imgParaAnalise);
               return Response.json({
                 ok: true,
                 reply: resCiclo.mensagem,
+                attachments: resCiclo.screenshotBase64 ? [
+                  {
+                    name: `ToroTrader_Execucao_${Date.now()}.png`,
+                    type: "image/png",
+                    dataUrl: resCiclo.screenshotBase64.startsWith("data:") ? resCiclo.screenshotBase64 : `data:image/png;base64,${resCiclo.screenshotBase64}`,
+                  }
+                ] : undefined,
                 transcription: audioTranscription || undefined,
                 modelUsed: "gpt-4o",
                 requestId: `comp_${Date.now().toString(36)}`,

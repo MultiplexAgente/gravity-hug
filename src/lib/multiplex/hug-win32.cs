@@ -76,6 +76,15 @@ namespace HugAutomation
         static extern bool BringWindowToTop(IntPtr hWnd);
 
         [DllImport("user32.dll")]
+        static extern void SwitchToThisWindow(IntPtr hWnd, bool fAltTab);
+
+        [DllImport("user32.dll")]
+        static extern bool AllowSetForegroundWindow(int dwProcessId);
+
+        [DllImport("user32.dll")]
+        static extern bool LockSetForegroundWindow(uint uLockCode);
+
+        [DllImport("user32.dll")]
         static extern void keybd_event(byte bVk, byte bScan, uint dwFlags, int dwExtraInfo);
 
         [DllImport("kernel32.dll")]
@@ -136,13 +145,13 @@ namespace HugAutomation
             }
         }
 
-        static void Drag(int x1, int y1, int x2, int y2, int steps = 20)
+        static void Drag(int x1, int y1, int x2, int y2, int steps = 25)
         {
             Attach();
             SetCursorPos(x1, y1);
-            Thread.Sleep(60);
+            Thread.Sleep(100);
             mouse_event(MOUSEEVENTF_LEFTDOWN, 0, 0, 0, 0);
-            Thread.Sleep(50);
+            Thread.Sleep(180); // Garante que o ProfitChart reconheça o início do arrasto da ordem
 
             for (int i = 1; i <= steps; i++)
             {
@@ -152,9 +161,20 @@ namespace HugAutomation
                 Thread.Sleep(15);
             }
 
-            Thread.Sleep(50);
+            Thread.Sleep(180); // Garante a atualização da posição final antes de soltar
             mouse_event(MOUSEEVENTF_LEFTUP, 0, 0, 0, 0);
-            Thread.Sleep(50);
+            Thread.Sleep(100);
+        }
+
+        static void PressShiftT()
+        {
+            keybd_event(0x10, 0, 0, 0); // VK_SHIFT
+            Thread.Sleep(40);
+            keybd_event(0x54, 0, 0, 0); // VK_T
+            Thread.Sleep(40);
+            keybd_event(0x54, 0, 2, 0); // VK_T UP
+            Thread.Sleep(40);
+            keybd_event(0x10, 0, 2, 0); // VK_SHIFT UP
         }
 
         static void PressCtrlZ()
@@ -172,26 +192,51 @@ namespace HugAutomation
         {
             if (hWnd == IntPtr.Zero) return false;
 
+            try
+            {
+                // 1. Desbloqueia trava de foco do Windows para processos em segundo plano
+                AllowSetForegroundWindow(-1); // ASFW_ANY
+                LockSetForegroundWindow(2);   // LSFW_UNLOCK
+
+                // 2. Alt-Key Bypass: concede permissão imediata de primeiro plano
+                keybd_event(0x12, 0, 0, 0); // VK_MENU DOWN
+                keybd_event(0x12, 0, 2, 0); // VK_MENU UP
+            }
+            catch { }
+
             ShowWindow(hWnd, SW_RESTORE);
             ShowWindow(hWnd, SW_MAXIMIZE);
             ShowWindow(hWnd, SW_SHOW);
-            BringWindowToTop(hWnd);
 
             IntPtr fg = GetForegroundWindow();
-            uint unused;
-            uint fgThread = GetWindowThreadProcessId(fg, out unused);
+            uint unused1, unused2;
+            uint fgThread = GetWindowThreadProcessId(fg, out unused1);
+            uint targetThread = GetWindowThreadProcessId(hWnd, out unused2);
             uint myThread = GetCurrentThreadId();
 
-            if (fgThread != myThread && fgThread != 0)
+            if (fgThread != 0 && fgThread != myThread)
             {
                 AttachThreadInput(myThread, fgThread, true);
-                SetForegroundWindow(hWnd);
+            }
+            if (targetThread != 0 && targetThread != myThread)
+            {
+                AttachThreadInput(myThread, targetThread, true);
+            }
+
+            BringWindowToTop(hWnd);
+            SetForegroundWindow(hWnd);
+            SwitchToThisWindow(hWnd, true);
+
+            if (fgThread != 0 && fgThread != myThread)
+            {
                 AttachThreadInput(myThread, fgThread, false);
             }
-            else
+            if (targetThread != 0 && targetThread != myThread)
             {
-                SetForegroundWindow(hWnd);
+                AttachThreadInput(myThread, targetThread, false);
             }
+
+            Thread.Sleep(100);
             return true;
         }
 
@@ -200,16 +245,52 @@ namespace HugAutomation
             Attach();
             IntPtr bestHwnd = IntPtr.Zero;
 
+            // Prioridade 1: Buscar janela pelo ProcessName == "profitchart" (NUNCA foca IDE ou Chrome)
+            EnumWindows((hWnd, lParam) =>
+            {
+                try
+                {
+                    uint pid;
+                    GetWindowThreadProcessId(hWnd, out pid);
+                    if (pid != 0)
+                    {
+                        Process p = Process.GetProcessById((int)pid);
+                        if (p.ProcessName.IndexOf("profitchart", StringComparison.OrdinalIgnoreCase) >= 0)
+                        {
+                            RECT r;
+                            GetWindowRect(hWnd, out r);
+                            int w = r.Right - r.Left;
+                            int h = r.Bottom - r.Top;
+                            if (w > 500 && h > 300)
+                            {
+                                bestHwnd = hWnd;
+                                return false;
+                            }
+                        }
+                    }
+                }
+                catch { }
+                return true;
+            }, IntPtr.Zero);
+
+            if (bestHwnd != IntPtr.Zero)
+            {
+                return RestoreAndFocusWindow(bestHwnd);
+            }
+
+            // Prioridade 2: Fallback por título excluindo Antigravity IDE e navegadores
             EnumWindows((hWnd, lParam) =>
             {
                 StringBuilder sb = new StringBuilder(512);
                 GetWindowText(hWnd, sb, 512);
                 string title = sb.ToString().Trim();
 
-                if (title.Length > 0)
+                if (title.Length > 0 &&
+                    title.IndexOf("Antigravity", StringComparison.OrdinalIgnoreCase) < 0 &&
+                    title.IndexOf("Code", StringComparison.OrdinalIgnoreCase) < 0 &&
+                    title.IndexOf("Chrome", StringComparison.OrdinalIgnoreCase) < 0)
                 {
                     if (title.IndexOf("Toro Trader", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                        title.IndexOf(namePattern, StringComparison.OrdinalIgnoreCase) >= 0 ||
                         title.IndexOf("ProfitChart", StringComparison.OrdinalIgnoreCase) >= 0)
                     {
                         bestHwnd = hWnd;
@@ -231,15 +312,15 @@ namespace HugAutomation
         {
             Attach();
 
-            bool focused = FocusProcess("Toro Trader");
+            bool focused = FocusProcess("profitchart");
             if (!focused)
             {
-                focused = FocusProcess("profitchart");
+                focused = FocusProcess("Toro Trader");
             }
 
             if (focused)
             {
-                Thread.Sleep(150);
+                Thread.Sleep(200);
                 return;
             }
 
@@ -247,14 +328,9 @@ namespace HugAutomation
             if (File.Exists(toroPath))
             {
                 try { Process.Start(new ProcessStartInfo(toroPath) { UseShellExecute = true }); } catch { }
-                Thread.Sleep(400);
+                Thread.Sleep(600);
+                FocusProcess("profitchart");
             }
-
-            Click(445, 700, "click");
-            Thread.Sleep(300);
-
-            FocusProcess("Toro Trader");
-            Thread.Sleep(200);
         }
 
         static bool CaptureScreenToFile(string outputPath)
@@ -328,12 +404,39 @@ namespace HugAutomation
                 }
                 else if (cmd == "drag" && args.Length >= 5)
                 {
+                    EnsureToroOpenAndFocused();
+                    Thread.Sleep(200);
+
                     int x1 = int.Parse(args[1]);
                     int y1 = int.Parse(args[2]);
                     int x2 = int.Parse(args[3]);
                     int y2 = int.Parse(args[4]);
-                    int steps = args.Length >= 6 ? int.Parse(args[5]) : 20;
+                    int steps = args.Length >= 6 ? int.Parse(args[5]) : 25;
                     Drag(x1, y1, x2, y2, steps);
+                }
+                else if (cmd == "toro_mover_stop_gain")
+                {
+                    EnsureToroOpenAndFocused();
+                    Thread.Sleep(250);
+
+                    int x1 = args.Length >= 5 ? int.Parse(args[1]) : 810;
+                    int y1 = args.Length >= 5 ? int.Parse(args[2]) : 485;
+                    int x2 = args.Length >= 5 ? int.Parse(args[3]) : 810;
+                    int y2 = args.Length >= 5 ? int.Parse(args[4]) : 650;
+
+                    Drag(x1, y1, x2, y2, 30);
+                }
+                else if (cmd == "toro_mover_stop_loss")
+                {
+                    EnsureToroOpenAndFocused();
+                    Thread.Sleep(250);
+
+                    int x1 = args.Length >= 5 ? int.Parse(args[1]) : 810;
+                    int y1 = args.Length >= 5 ? int.Parse(args[2]) : 335;
+                    int x2 = args.Length >= 5 ? int.Parse(args[3]) : 810;
+                    int y2 = args.Length >= 5 ? int.Parse(args[4]) : 410; // breakeven
+
+                    Drag(x1, y1, x2, y2, 30);
                 }
                 else if (cmd == "focus" && args.Length >= 2)
                 {
@@ -347,6 +450,12 @@ namespace HugAutomation
                     {
                         FocusProcess(target);
                     }
+                }
+                else if (cmd == "toro_toggle_chart_trading")
+                {
+                    EnsureToroOpenAndFocused();
+                    Thread.Sleep(200);
+                    PressShiftT();
                 }
                 else if (cmd == "toro_focus")
                 {

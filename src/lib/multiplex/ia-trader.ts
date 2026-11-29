@@ -130,17 +130,19 @@ IDENTIFIQUE NA TELA:
    - Alça de "Venda Stop 1" ou "Compra Stop 1" com caixa vermelha (ex: "-200,00 pts" no preço 174.390).
    - Coordenadas de tela X, Y estimadas no gráfico.
 4. Indicadores Técnicos:
-   - IFR/RSI (ex: 96,21 = sobrecompra extrema).
+   - IFR/RSI (ex: 96,21 = sobrecompra extrema; < 25 = sobrevenda extrema).
    - VWAP Bands: Linha central, Banda superior e Banda inferior.
+   - Frasson ATR e Ravi.
    - Médias Móveis: Distanciamento do preço em relação à EMA 9 e 21.
-5. DECISÃO DE EXECUÇÃO:
+5. DECISÃO DE EXECUÇÃO DE ALTA PROBABILIDADE (> 85%):
    - Se já estiver posicionado com ganho (ex: +20 pts ou mais):
-     • MOVER_STOP_LOSS / BREAKEVEN: Proteger a operação no 0 a 0 (preço de entrada) para anular o risco de perda.
-     • MOVER_STOP_GAIN: Esticar o alvo para o teto da VWAP Band ou nível de máxima se o fluxo for favorável.
+     • BREAKEVEN / MOVER_STOP_LOSS: Proteger a operação no 0 a 0 (preço de entrada) para anular o risco de perda.
+     • MOVER_STOP_GAIN: Esticar o alvo para o teto da VWAP Band ou nível de máxima se o fluxo for favorável (probabilidade > 85%).
    - Se estiver Zerado:
-     • COMPRA_MERCADO (se suporte/IFR sobrevendido) ou VENDA_MERCADO (se resistência/IFR sobrecomprado).
+     • COMPRA_MERCADO (se suporte/IFR sobrevendido < 25 ou confluência de médias/banda inferior com probabilidade calculada >= 85%).
+     • VENDA_MERCADO (se resistência/IFR sobrecomprado > 80 ou topo de bandas com probabilidade calculada >= 85%).
    - Se houver reversão contrária agressiva:
-     • ZERAR para encerrar a mercado.
+     • ZERAR para encerrar a mercado imediatamente.
 
 Retorne EXCLUSIVAMENTE formato JSON puro:
 {
@@ -262,11 +264,22 @@ ${msgExecucao}
 
 🎯 **Próximo Alvo Estatístico**: ${acaoRecomendada.novoPrecoAlvo || "Alvo dinâmico calculado com base no fluxo e bandas."}`;
 
+      // Captura a tela atualizada com a ordem executada para comprovação visual
+      let posScreenshot: string | undefined;
+      try {
+        await new Promise((r) => setTimeout(r, 400));
+        const capFinal = await IATrader.capturarTelaToro();
+        if (capFinal.success && capFinal.base64) {
+          posScreenshot = capFinal.base64;
+        }
+      } catch {}
+
       return {
         sucesso: true,
         mensagem: relatorio,
         posicao,
         acaoExecutada: acaoRecomendada,
+        screenshotBase64: posScreenshot,
       };
     } catch (err: any) {
       return {
@@ -280,14 +293,34 @@ ${msgExecucao}
   /**
    * 5. Métodos Diretos de Conveniência para Ações Manuais Solicitadas pelo Usuário
    */
-  public static async moverStopLoss(x1: number = 880, y1: number = 315, x2: number = 880, y2: number = 270): Promise<boolean> {
-    await DesktopVisionAutomation.focarJanela("Toro Trader");
-    return IATrader.arrastarOrdem(x1, y1, x2, y2);
+  public static async moverStopGain(x1?: number, y1?: number, x2?: number, y2?: number): Promise<boolean> {
+    const binPath = path.resolve("bin", "hug-win32.exe");
+    if (fs.existsSync(binPath)) {
+      try {
+        const args = ["toro_mover_stop_gain"];
+        if (x1 !== undefined && y1 !== undefined && x2 !== undefined && y2 !== undefined) {
+          args.push(String(Math.round(x1)), String(Math.round(y1)), String(Math.round(x2)), String(Math.round(y2)));
+        }
+        await execFileAsync(binPath, args, { windowsHide: true, timeout: 6000 });
+        return true;
+      } catch {}
+    }
+    return IATrader.arrastarOrdem(x1 || 810, y1 || 485, x2 || 810, y2 || 650);
   }
 
-  public static async moverStopGain(x1: number = 880, y1: number = 232, x2: number = 880, y2: number = 165): Promise<boolean> {
-    await DesktopVisionAutomation.focarJanela("Toro Trader");
-    return IATrader.arrastarOrdem(x1, y1, x2, y2);
+  public static async moverStopLoss(x1?: number, y1?: number, x2?: number, y2?: number): Promise<boolean> {
+    const binPath = path.resolve("bin", "hug-win32.exe");
+    if (fs.existsSync(binPath)) {
+      try {
+        const args = ["toro_mover_stop_loss"];
+        if (x1 !== undefined && y1 !== undefined && x2 !== undefined && y2 !== undefined) {
+          args.push(String(Math.round(x1)), String(Math.round(y1)), String(Math.round(x2)), String(Math.round(y2)));
+        }
+        await execFileAsync(binPath, args, { windowsHide: true, timeout: 6000 });
+        return true;
+      } catch {}
+    }
+    return IATrader.arrastarOrdem(x1 || 810, y1 || 335, x2 || 810, y2 || 410);
   }
 
   public static async protegerBreakeven(): Promise<boolean> {

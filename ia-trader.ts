@@ -107,17 +107,35 @@ export class IATraderApp {
   /**
    * Mover Stop Loss para Breakeven (0 a 0 no preço de entrada)
    */
-  public static async moverStopLossBreakeven(yStopOrigem: number = 315, yEntradaDestino: number = 270): Promise<boolean> {
+  public static async moverStopLossBreakeven(yStopOrigem: number = 335, yEntradaDestino: number = 410): Promise<boolean> {
     await IATraderApp.focarToroTrader();
-    return IATraderApp.arrastar(880, yStopOrigem, 880, yEntradaDestino);
+    if (fs.existsSync(IATraderApp.binPath)) {
+      try {
+        await execFileAsync(IATraderApp.binPath, ["toro_mover_stop_loss", "810", String(yStopOrigem), "810", String(yEntradaDestino)], {
+          windowsHide: true,
+          timeout: 6000,
+        });
+        return true;
+      } catch {}
+    }
+    return IATraderApp.arrastar(810, yStopOrigem, 810, yEntradaDestino);
   }
 
   /**
-   * Mover Stop Gain para esticar o alvo no topo da VWAP Band
+   * Mover Stop Gain para esticar o alvo (ex: para bandas extremas da VWAP)
    */
-  public static async moverStopGainAlvo(yGainOrigem: number = 232, yAlvoDestino: number = 165): Promise<boolean> {
+  public static async moverStopGainAlvo(yGainOrigem: number = 485, yAlvoDestino: number = 650): Promise<boolean> {
     await IATraderApp.focarToroTrader();
-    return IATraderApp.arrastar(880, yGainOrigem, 880, yAlvoDestino);
+    if (fs.existsSync(IATraderApp.binPath)) {
+      try {
+        await execFileAsync(IATraderApp.binPath, ["toro_mover_stop_gain", "810", String(yGainOrigem), "810", String(yAlvoDestino)], {
+          windowsHide: true,
+          timeout: 6000,
+        });
+        return true;
+      } catch {}
+    }
+    return IATraderApp.arrastar(810, yGainOrigem, 810, yAlvoDestino);
   }
 
   /**

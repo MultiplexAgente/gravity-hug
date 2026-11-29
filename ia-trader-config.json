@@ -45,7 +45,8 @@
     }
   },
   "gestaoRisco": {
-    "probabilidadeMinimaExecucao": 70,
+    "probabilidadeMinimaExecucao": 85,
+    "criterioAltaProbabilidade": "Exigir confluência mínima de 85% baseada em: 1) IFR [9] em nível de exaustão (>80 para venda ou <25 para compra); 2) Preço tocando ou rompendo bandas extremas de VWAP Band ou Frasson ATR; 3) Afastamento do preço em relação às médias móveis EMA 9 e EMA 21; 4) Divergência ou exaustão de Cumulative Delta.",
     "relacaoRiscoRetorno": "2:1",
     "breakeven": {
       "ativo": true,
@@ -56,7 +57,7 @@
     "stopGainDinamico": {
       "ativo": true,
       "esticarParaTopoVWAP": true,
-      "regra": "Se o preço estiver em forte fluxo a favor, arrasta o Stop Gain para o teto da banda superior da VWAP para maximizar o ganho."
+      "regra": "Se o preço estiver em forte fluxo a favor, arrasta o Stop Gain para o teto da banda superior da VWAP ou suporte/resistência de máxima probabilidade para maximizar o ganho."
     },
     "stopLossPadraoPontos": 200,
     "takeProfitPadraoPontos": 400
