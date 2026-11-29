@@ -92,6 +92,33 @@ namespace HugAutomation
         [DllImport("user32.dll")]
         static extern bool AttachThreadInput(uint idAttach, uint idAttachTo, bool fAttach);
 
+        [DllImport("user32.dll", SetLastError = true)]
+        static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int X, int Y, int cx, int cy, uint uFlags);
+
+        [DllImport("user32.dll")]
+        static extern bool EnumChildWindows(IntPtr hWndParent, EnumWindowsProc lpEnumFunc, IntPtr lParam);
+
+        [DllImport("user32.dll", CharSet = CharSet.Auto)]
+        static extern int GetClassName(IntPtr hWnd, StringBuilder lpClassName, int nMaxCount);
+
+        static void DumpChildren(IntPtr parent)
+        {
+            EnumChildWindows(parent, (hWnd, lParam) =>
+            {
+                StringBuilder sbText = new StringBuilder(256);
+                GetWindowText(hWnd, sbText, 256);
+                StringBuilder sbClass = new StringBuilder(256);
+                GetClassName(hWnd, sbClass, 256);
+                RECT r;
+                GetWindowRect(hWnd, out r);
+                if (IsWindowVisible(hWnd) && (r.Right - r.Left > 0))
+                {
+                    Console.WriteLine(hWnd + " | Class: " + sbClass + " | Text: " + sbText + " | Rect: (" + r.Left + "," + r.Top + ")-(" + r.Right + "," + r.Bottom + ")");
+                }
+                return true;
+            }, IntPtr.Zero);
+        }
+
         [DllImport("user32.dll")]
         static extern bool BringWindowToTop(IntPtr hWnd);
 
@@ -364,17 +391,22 @@ namespace HugAutomation
             }
         }
 
-        static bool CaptureScreenToFile(string outputPath)
+        static bool CaptureScreenToFile(string outputPath, int x = 0, int y = 0, int w = 0, int h = 0)
         {
             try
             {
                 Attach();
                 Rectangle bounds = Screen.PrimaryScreen.Bounds;
-                using (Bitmap bmp = new Bitmap(bounds.Width, bounds.Height, PixelFormat.Format32bppArgb))
+                if (w <= 0 || h <= 0)
+                {
+                    w = bounds.Width;
+                    h = bounds.Height;
+                }
+                using (Bitmap bmp = new Bitmap(w, h, PixelFormat.Format32bppArgb))
                 {
                     using (Graphics g = Graphics.FromImage(bmp))
                     {
-                        g.CopyFromScreen(bounds.Location, Point.Empty, bounds.Size, CopyPixelOperation.SourceCopy);
+                        g.CopyFromScreen(x, y, 0, 0, new Size(w, h), CopyPixelOperation.SourceCopy);
                     }
                     string dir = Path.GetDirectoryName(outputPath);
                     if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
@@ -390,6 +422,62 @@ namespace HugAutomation
                 File.AppendAllText(@"D:\Desenvolvimento\Projetos\multiplex-ia\hug_automation_err.log", "Capture error: " + ex.ToString() + "\n");
                 return false;
             }
+        }
+
+        static bool FindChartTradingPanelRect(out RECT panelRect)
+        {
+            panelRect = new RECT();
+            IntPtr found = IntPtr.Zero;
+            RECT rOut = new RECT();
+
+            IntPtr toroHwnd = IntPtr.Zero;
+            EnumWindows((hWnd, lParam) =>
+            {
+                try
+                {
+                    uint pid;
+                    GetWindowThreadProcessId(hWnd, out pid);
+                    if (pid != 0)
+                    {
+                        Process p = Process.GetProcessById((int)pid);
+                        if (p.ProcessName.IndexOf("profitchart", StringComparison.OrdinalIgnoreCase) >= 0)
+                        {
+                            RECT r;
+                            GetWindowRect(hWnd, out r);
+                            if (r.Right - r.Left > 500 && r.Bottom - r.Top > 300)
+                            {
+                                toroHwnd = hWnd;
+                                return false;
+                            }
+                        }
+                    }
+                }
+                catch { }
+                return true;
+            }, IntPtr.Zero);
+
+            if (toroHwnd != IntPtr.Zero)
+            {
+                EnumChildWindows(toroHwnd, (child, lParam) =>
+                {
+                    StringBuilder sbClass = new StringBuilder(256);
+                    GetClassName(child, sbClass, 256);
+                    if (sbClass.ToString().IndexOf("TChartTradingPanel", StringComparison.OrdinalIgnoreCase) >= 0 && IsWindowVisible(child))
+                    {
+                        GetWindowRect(child, out rOut);
+                        found = child;
+                        return false;
+                    }
+                    return true;
+                }, IntPtr.Zero);
+            }
+
+            if (found != IntPtr.Zero && (rOut.Right - rOut.Left) > 50)
+            {
+                panelRect = rOut;
+                return true;
+            }
+            return false;
         }
 
         static void ChartTradingOrder(bool isBuy, int targetY = 0)
@@ -478,11 +566,21 @@ namespace HugAutomation
                 else if (cmd == "screenshot" && args.Length >= 2)
                 {
                     string outPath = args[1];
-                    bool ok = CaptureScreenToFile(outPath);
+                    int sx = args.Length >= 6 ? int.Parse(args[2]) : 0;
+                    int sy = args.Length >= 6 ? int.Parse(args[3]) : 0;
+                    int sw = args.Length >= 6 ? int.Parse(args[4]) : 0;
+                    int sh = args.Length >= 6 ? int.Parse(args[5]) : 0;
+                    bool ok = CaptureScreenToFile(outPath, sx, sy, sw, sh);
                     Environment.Exit(ok ? 0 : 1);
+                }
+                else if (cmd == "dump_children")
+                {
+                    IntPtr h = args.Length >= 2 ? new IntPtr(long.Parse(args[1])) : new IntPtr(132592);
+                    DumpChildren(h);
                 }
                 else if (cmd == "click" && args.Length >= 3)
                 {
+                    EnsureToroOpenAndFocused();
                     int x = int.Parse(args[1]);
                     int y = int.Parse(args[2]);
                     string type = args.Length >= 4 ? args[3] : "click";
@@ -556,37 +654,67 @@ namespace HugAutomation
                     EnsureToroOpenAndFocused();
                     Thread.Sleep(200);
 
-                    int targetX = args.Length >= 3 ? int.Parse(args[1]) : 1092;
-                    int targetY = args.Length >= 3 ? int.Parse(args[2]) : 485;
-                    Click(targetX, targetY, "click"); // Botão C Mercado real (Y=485 na resolução 1280x720)
+                    RECT panelRect;
+                    int targetX = 1149;
+                    int targetY = 516;
+                    IntPtr hPanel = IntPtr.Zero;
+
+                    if (args.Length >= 3)
+                    {
+                        targetX = int.Parse(args[1]);
+                        targetY = int.Parse(args[2]);
+                    }
+                    else if (FindChartTradingPanelRect(out panelRect))
+                    {
+                        targetX = panelRect.Left + (int)((panelRect.Right - panelRect.Left) * 0.28);
+                        targetY = panelRect.Top + (int)((panelRect.Bottom - panelRect.Top) * 0.35);
+                    }
+
+                    Console.WriteLine("DISPARANDO COMPRA A MERCADO em (" + targetX + ", " + targetY + ")...");
+                    Click(targetX, targetY, "click");
                 }
                 else if (cmd == "toro_venda")
                 {
                     EnsureToroOpenAndFocused();
                     Thread.Sleep(200);
 
-                    int targetX = args.Length >= 3 ? int.Parse(args[1]) : 1172;
-                    int targetY = args.Length >= 3 ? int.Parse(args[2]) : 485;
-                    Click(targetX, targetY, "click"); // Botão V Mercado real (Y=485 na resolução 1280x720)
-                }
-                else if (cmd == "toro_chart_compra")
-                {
-                    int y = args.Length >= 2 ? int.Parse(args[1]) : 330;
-                    ChartTradingOrder(true, y);
-                }
-                else if (cmd == "toro_chart_venda")
-                {
-                    int y = args.Length >= 2 ? int.Parse(args[1]) : 450;
-                    ChartTradingOrder(false, y);
+                    RECT panelRect;
+                    int targetX = 1233;
+                    int targetY = 516;
+
+                    if (args.Length >= 3)
+                    {
+                        targetX = int.Parse(args[1]);
+                        targetY = int.Parse(args[2]);
+                    }
+                    else if (FindChartTradingPanelRect(out panelRect))
+                    {
+                        targetX = panelRect.Left + (int)((panelRect.Right - panelRect.Left) * 0.72);
+                        targetY = panelRect.Top + (int)((panelRect.Bottom - panelRect.Top) * 0.35);
+                    }
+
+                    Console.WriteLine("DISPARANDO VENDA A MERCADO em (" + targetX + ", " + targetY + ")...");
+                    Click(targetX, targetY, "click");
                 }
                 else if (cmd == "toro_zerar")
                 {
                     EnsureToroOpenAndFocused();
-                    Thread.Sleep(300);
+                    Thread.Sleep(200);
 
-                    Click(1132, 560, "click");
-                    Thread.Sleep(100);
-                    Click(1132, 595, "click");
+                    RECT panelRect;
+                    int targetX, targetY;
+                    if (FindChartTradingPanelRect(out panelRect))
+                    {
+                        targetX = panelRect.Left + (int)((panelRect.Right - panelRect.Left) * 0.50);
+                        targetY = panelRect.Top + (int)((panelRect.Bottom - panelRect.Top) * 0.85);
+                    }
+                    else
+                    {
+                        targetX = 1190;
+                        targetY = 580;
+                    }
+                    Console.WriteLine("Clicking Zerar at (" + targetX + "," + targetY + ")");
+                    Click(targetX, targetY, "click");
                     Thread.Sleep(100);
                     PressCtrlZ();
                 }
@@ -595,6 +723,26 @@ namespace HugAutomation
                     EnsureToroOpenAndFocused();
                     int vk = int.Parse(args[1]);
                     PressAltKey((byte)vk);
+                }
+                else if (cmd == "show_window" && args.Length >= 3)
+                {
+                    IntPtr h = new IntPtr(long.Parse(args[1]));
+                    int cmdShow = int.Parse(args[2]);
+                    ShowWindow(h, cmdShow);
+                }
+                else if (cmd == "hide_window" && args.Length >= 2)
+                {
+                    IntPtr h = new IntPtr(long.Parse(args[1]));
+                    ShowWindow(h, 0); // SW_HIDE
+                }
+                else if (cmd == "move_window" && args.Length >= 6)
+                {
+                    IntPtr h = new IntPtr(long.Parse(args[1]));
+                    int x = int.Parse(args[2]);
+                    int y = int.Parse(args[3]);
+                    int w = int.Parse(args[4]);
+                    int h_dim = int.Parse(args[5]);
+                    SetWindowPos(h, IntPtr.Zero, x, y, w, h_dim, 0x0040);
                 }
                 else if (cmd == "key" && args.Length >= 2)
                 {

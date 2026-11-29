@@ -139,19 +139,27 @@ export class IATraderApp {
   }
 
   /**
-   * Disparar Compra a Mercado (botão C Mercado)
+   * Disparar Compra a Mercado (botão C Mercado dinâmico)
    */
   public static async comprar(): Promise<boolean> {
     await IATraderApp.focarToroTrader();
-    return IATraderApp.clicar(1092, 485);
+    if (fs.existsSync(IATraderApp.binPath)) {
+      await execFileAsync(IATraderApp.binPath, ["toro_compra"], { windowsHide: true, timeout: 5000 });
+      return true;
+    }
+    return IATraderApp.clicar(1150, 495);
   }
 
   /**
-   * Disparar Venda a Mercado (botão V Mercado)
+   * Disparar Venda a Mercado (botão V Mercado dinâmico)
    */
   public static async vender(): Promise<boolean> {
     await IATraderApp.focarToroTrader();
-    return IATraderApp.clicar(1172, 485);
+    if (fs.existsSync(IATraderApp.binPath)) {
+      await execFileAsync(IATraderApp.binPath, ["toro_venda"], { windowsHide: true, timeout: 5000 });
+      return true;
+    }
+    return IATraderApp.clicar(1230, 495);
   }
 
   /**
@@ -202,7 +210,8 @@ Inspecione a tela e execute a melhor ação operacional com precisão institucio
 3. Indicadores: IFR/RSI [9], VWAP Bands, Médias Móveis EMA [9] e [21], Volume e Delta.
 4. Se houver lucro em andamento (ex: +20 pts ou mais), recomende BREAKEVEN arrastando o Stop Loss para o preço de entrada.
 5. Se a tendência estiver forte a favor, recomende MOVER_STOP_GAIN para o topo da VWAP Band.
-6. Se estiver Zerado, determine COMPRA ou VENDA com probabilidade acima de 75%.
+6. FILTRO OBRIGATÓRIO: Se estiver Zerado, determine COMPRA ou VENDA APENAS se a probabilidade estatística de acerto for ESTRITAMENTE SUPERIOR A 85%. Se a probabilidade for 85% ou menor, a ação DEVE ser "AGUARDAR" (não opere).
+7. NUNCA invente probabilidades ou indicadores. Avalie alinhamento de VWAP, Médias EMA9/EMA21, IFR/RSI e Volume/Agressão.
 
 Retorne JSON puro:
 {
@@ -210,7 +219,7 @@ Retorne JSON puro:
   "stopLoss": { "preco": "string", "pontosTexto": "string", "alca": { "x": number, "y": number } },
   "stopGain": { "preco": "string", "pontosTexto": "string", "alca": { "x": number, "y": number } },
   "indicadores": { "ifr": "string", "medias": "string", "vwap": "string" },
-  "acao": "BREAKEVEN" | "MOVER_STOP_GAIN" | "COMPRA" | "VENDA" | "ZERAR" | "MANTER",
+  "acao": "BREAKEVEN" | "MOVER_STOP_GAIN" | "COMPRA" | "VENDA" | "ZERAR" | "AGUARDAR" | "MANTER",
   "probabilidade": number,
   "arrasto": { "origemX": number, "origemY": number, "destinoX": number, "destinoY": number },
   "justificativa": "string"
@@ -261,17 +270,19 @@ Retorne JSON puro:
       const dY = parsed.arrasto?.destinoY || 165;
       await IATraderApp.arrastar(oX, oY, dX, dY, 30);
       statusExecucao = `🎯 **STOP GAIN ESTICADO PARA NOVO ALVO:**\nArrastado no gráfico de Y=${oY} para Y=${dY} (Topo da VWAP Band). Alvo expandido com confluência de ${parsed.probabilidade}%!`;
+    } else if ((acao === "COMPRA" || acao === "VENDA") && (parsed.probabilidade || 0) <= 85) {
+      statusExecucao = `⏸️ **OPERAÇÃO NÃO EXECUTADA (FILTRO DE 85%):**\nProbabilidade calculada de ${parsed.probabilidade}% não atingiu o critério mínimo obrigatório (> 85%). Permanece em observação.\nFundamento: ${parsed.justificativa || "Aguardando confluência plena de indicadores."}`;
     } else if (acao === "COMPRA") {
       await IATraderApp.comprar();
-      statusExecucao = `🟢 **ORDEM DE COMPRA EXECUTADA A MERCADO:**\nDisparado clique físico no botão C Mercado (X=1092, Y=485) com ${parsed.probabilidade}% de probabilidade.`;
+      statusExecucao = `🟢 **ORDEM DE COMPRA EXECUTADA A MERCADO:**\nDisparado clique físico no botão C Mercado com ${parsed.probabilidade}% de probabilidade.\nFundamento: ${parsed.justificativa || "Confluência de indicadores superior a 85%."}`;
     } else if (acao === "VENDA") {
       await IATraderApp.vender();
-      statusExecucao = `🔴 **ORDEM DE VENDA EXECUTADA A MERCADO:**\nDisparado clique físico no botão V Mercado (X=1172, Y=485) com ${parsed.probabilidade}% de probabilidade.`;
+      statusExecucao = `🔴 **ORDEM DE VENDA EXECUTADA A MERCADO:**\nDisparado clique físico no botão V Mercado com ${parsed.probabilidade}% de probabilidade.\nFundamento: ${parsed.justificativa || "Confluência de indicadores superior a 85%."}`;
     } else if (acao === "ZERAR") {
       await IATraderApp.zerar();
-      statusExecucao = `⚡ **POSIÇÃO ENCERRADA A MERCADO (ZERAR):**\nPosição e ordens canceladas imediatamente no botão Zerar (X=1132, Y=560).`;
+      statusExecucao = `⚡ **POSIÇÃO ENCERRADA A MERCADO (ZERAR):**\nPosição e ordens canceladas imediatamente no botão Zerar.`;
     } else {
-      statusExecucao = `📊 **POSIÇÃO MANTIDA:**\n${parsed.justificativa || "Trade em andamento conforme planejado."}`;
+      statusExecucao = `📊 **MERCADO EM OBSERVAÇÃO / POSIÇÃO MANTIDA:**\n${parsed.justificativa || "Aguardando confluência superior a 85% para nova entrada."}`;
     }
 
     const relatorio = `📈 **I.A TRADER — RELATÓRIO OPERACIONAL**
