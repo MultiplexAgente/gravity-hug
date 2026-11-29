@@ -46,9 +46,6 @@ namespace HugAutomation
         static extern bool ShowWindowAsync(IntPtr hWnd, int nCmdShow);
 
         [DllImport("user32.dll")]
-        static extern bool IsIconic(IntPtr hWnd);
-
-        [DllImport("user32.dll")]
         static extern bool IsWindowVisible(IntPtr hWnd);
 
         [DllImport("user32.dll")]
@@ -85,7 +82,7 @@ namespace HugAutomation
         const byte VK_CONTROL = 0x11;
         const byte VK_Z = 0x5A;
 
-        static void AttachToInteractiveDesktop()
+        static void Attach()
         {
             try
             {
@@ -99,6 +96,7 @@ namespace HugAutomation
 
         static void Click(int x, int y, string type = "click")
         {
+            Attach();
             SetCursorPos(x, y);
             Thread.Sleep(60);
 
@@ -128,6 +126,7 @@ namespace HugAutomation
 
         static void Drag(int x1, int y1, int x2, int y2, int steps = 20)
         {
+            Attach();
             SetCursorPos(x1, y1);
             Thread.Sleep(60);
             mouse_event(MOUSEEVENTF_LEFTDOWN, 0, 0, 0, 0);
@@ -163,7 +162,6 @@ namespace HugAutomation
 
             ShowWindow(hWnd, SW_RESTORE);
             ShowWindow(hWnd, SW_SHOW);
-            ShowWindow(hWnd, SW_MAXIMIZE);
             BringWindowToTop(hWnd);
 
             IntPtr fg = GetForegroundWindow();
@@ -186,12 +184,11 @@ namespace HugAutomation
 
         static bool FocusProcess(string namePattern)
         {
+            Attach();
             IntPtr bestHwnd = IntPtr.Zero;
 
             EnumWindows((hWnd, lParam) =>
             {
-                uint pid;
-                GetWindowThreadProcessId(hWnd, out pid);
                 StringBuilder sb = new StringBuilder(512);
                 GetWindowText(hWnd, sb, 512);
                 string title = sb.ToString().Trim();
@@ -205,17 +202,6 @@ namespace HugAutomation
                         bestHwnd = hWnd;
                         return false;
                     }
-
-                    try
-                    {
-                        string pName = Process.GetProcessById((int)pid).ProcessName;
-                        if (pName.IndexOf(namePattern, StringComparison.OrdinalIgnoreCase) >= 0)
-                        {
-                            bestHwnd = hWnd;
-                            return false;
-                        }
-                    }
-                    catch { }
                 }
                 return true;
             }, IntPtr.Zero);
@@ -228,65 +214,35 @@ namespace HugAutomation
             return false;
         }
 
-        static void RunOnInteractiveDesktop(Action action)
-        {
-            Thread t = new Thread(() =>
-            {
-                try
-                {
-                    IntPtr hWs = OpenWindowStation("winsta0", false, MAXIMUM_ALLOWED);
-                    if (hWs != IntPtr.Zero) SetProcessWindowStation(hWs);
-                    IntPtr hDesk = OpenDesktop("default", 0, false, MAXIMUM_ALLOWED);
-                    if (hDesk != IntPtr.Zero) SetThreadDesktop(hDesk);
-                }
-                catch { }
-
-                try
-                {
-                    action();
-                }
-                catch (Exception ex)
-                {
-                    File.AppendAllText(@"D:\Desenvolvimento\Projetos\multiplex-ia\hug_automation_err.log", "Action error: " + ex.ToString() + "\n");
-                }
-            });
-            t.SetApartmentState(ApartmentState.STA);
-            t.Start();
-            t.Join();
-        }
-
         static void EnsureToroOpenAndFocused()
         {
-            RunOnInteractiveDesktop(() =>
+            Attach();
+
+            bool focused = FocusProcess("Toro Trader");
+            if (!focused)
             {
-                // 1. Tenta focar via EnumWindows no Toro Trader
-                bool focused = FocusProcess("Toro Trader");
-                if (!focused)
-                {
-                    focused = FocusProcess("profitchart");
-                }
+                focused = FocusProcess("profitchart");
+            }
 
-                // 2. Garante abertura e foco disparando processo ou clicando no ícone do taskbar
-                string toroPath = @"C:\Users\antho\AppData\Roaming\Nelogica\ToroTrader\profitchart.exe";
-                if (File.Exists(toroPath))
-                {
-                    try { Process.Start(new ProcessStartInfo(toroPath) { UseShellExecute = true }); } catch { }
-                }
+            string toroPath = @"C:\Users\antho\AppData\Roaming\Nelogica\ToroTrader\profitchart.exe";
+            if (!focused && File.Exists(toroPath))
+            {
+                try { Process.Start(new ProcessStartInfo(toroPath) { UseShellExecute = true }); } catch { }
+                Thread.Sleep(400);
+            }
 
-                // Clica no ícone do taskbar do Toro Trader (X=445, Y=700)
-                Click(445, 700, "click");
-                Thread.Sleep(300);
+            Click(445, 700, "click");
+            Thread.Sleep(300);
 
-                FocusProcess("Toro Trader");
-                Thread.Sleep(200);
-            });
+            FocusProcess("Toro Trader");
+            Thread.Sleep(200);
         }
 
         static bool CaptureScreenToFile(string outputPath)
         {
-            bool success = false;
-            RunOnInteractiveDesktop(() =>
+            try
             {
+                Attach();
                 Rectangle bounds = Screen.PrimaryScreen.Bounds;
                 using (Bitmap bmp = new Bitmap(bounds.Width, bounds.Height, PixelFormat.Format32bppArgb))
                 {
@@ -301,14 +257,19 @@ namespace HugAutomation
                     }
                     bmp.Save(outputPath, ImageFormat.Png);
                 }
-                success = true;
-            });
-            return success;
+                return true;
+            }
+            catch (Exception ex)
+            {
+                File.AppendAllText(@"D:\Desenvolvimento\Projetos\multiplex-ia\hug_automation_err.log", "Capture error: " + ex.ToString() + "\n");
+                return false;
+            }
         }
 
-        [STAThread]
         static void Main(string[] args)
         {
+            Attach();
+
             if (args.Length == 0) return;
 
             string cmd = args[0].ToLowerInvariant();
@@ -326,7 +287,7 @@ namespace HugAutomation
                     int x = int.Parse(args[1]);
                     int y = int.Parse(args[2]);
                     string type = args.Length >= 4 ? args[3] : "click";
-                    RunOnInteractiveDesktop(() => Click(x, y, type));
+                    Click(x, y, type);
                 }
                 else if (cmd == "drag" && args.Length >= 5)
                 {
@@ -335,7 +296,7 @@ namespace HugAutomation
                     int x2 = int.Parse(args[3]);
                     int y2 = int.Parse(args[4]);
                     int steps = args.Length >= 6 ? int.Parse(args[5]) : 20;
-                    RunOnInteractiveDesktop(() => Drag(x1, y1, x2, y2, steps));
+                    Drag(x1, y1, x2, y2, steps);
                 }
                 else if (cmd == "focus" && args.Length >= 2)
                 {
@@ -347,7 +308,7 @@ namespace HugAutomation
                     }
                     else
                     {
-                        RunOnInteractiveDesktop(() => FocusProcess(target));
+                        FocusProcess(target);
                     }
                 }
                 else if (cmd == "toro_focus")
@@ -361,7 +322,7 @@ namespace HugAutomation
 
                     int targetX = args.Length >= 3 ? int.Parse(args[1]) : 1092;
                     int targetY = args.Length >= 3 ? int.Parse(args[2]) : 350;
-                    RunOnInteractiveDesktop(() => Click(targetX, targetY, "click"));
+                    Click(targetX, targetY, "click");
                 }
                 else if (cmd == "toro_venda")
                 {
@@ -370,21 +331,18 @@ namespace HugAutomation
 
                     int targetX = args.Length >= 3 ? int.Parse(args[1]) : 1172;
                     int targetY = args.Length >= 3 ? int.Parse(args[2]) : 350;
-                    RunOnInteractiveDesktop(() => Click(targetX, targetY, "click"));
+                    Click(targetX, targetY, "click");
                 }
                 else if (cmd == "toro_zerar")
                 {
                     EnsureToroOpenAndFocused();
                     Thread.Sleep(300);
 
-                    RunOnInteractiveDesktop(() =>
-                    {
-                        Click(1132, 398, "click");
-                        Thread.Sleep(100);
-                        Click(1132, 425, "click");
-                        Thread.Sleep(100);
-                        PressCtrlZ();
-                    });
+                    Click(1132, 398, "click");
+                    Thread.Sleep(100);
+                    Click(1132, 425, "click");
+                    Thread.Sleep(100);
+                    PressCtrlZ();
                 }
             }
             catch (Exception ex)
