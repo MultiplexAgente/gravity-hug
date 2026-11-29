@@ -263,13 +263,13 @@ Retorne JSON puro:
       statusExecucao = `🎯 **STOP GAIN ESTICADO PARA NOVO ALVO:**\nArrastado no gráfico de Y=${oY} para Y=${dY} (Topo da VWAP Band). Alvo expandido com confluência de ${parsed.probabilidade}%!`;
     } else if (acao === "COMPRA") {
       await IATraderApp.comprar();
-      statusExecucao = `🟢 **ORDEM DE COMPRA EXECUTADA A MERCADO:**\nDisparado clique físico no botão C Mercado (X=1092, Y=350) com ${parsed.probabilidade}% de probabilidade.`;
+      statusExecucao = `🟢 **ORDEM DE COMPRA EXECUTADA A MERCADO:**\nDisparado clique físico no botão C Mercado (X=1092, Y=485) com ${parsed.probabilidade}% de probabilidade.`;
     } else if (acao === "VENDA") {
       await IATraderApp.vender();
-      statusExecucao = `🔴 **ORDEM DE VENDA EXECUTADA A MERCADO:**\nDisparado clique físico no botão V Mercado (X=1172, Y=350) com ${parsed.probabilidade}% de probabilidade.`;
+      statusExecucao = `🔴 **ORDEM DE VENDA EXECUTADA A MERCADO:**\nDisparado clique físico no botão V Mercado (X=1172, Y=485) com ${parsed.probabilidade}% de probabilidade.`;
     } else if (acao === "ZERAR") {
       await IATraderApp.zerar();
-      statusExecucao = `⚡ **POSIÇÃO ENCERRADA A MERCADO (ZERAR):**\nPosição e ordens canceladas imediatamente.`;
+      statusExecucao = `⚡ **POSIÇÃO ENCERRADA A MERCADO (ZERAR):**\nPosição e ordens canceladas imediatamente no botão Zerar (X=1132, Y=560).`;
     } else {
       statusExecucao = `📊 **POSIÇÃO MANTIDA:**\n${parsed.justificativa || "Trade em andamento conforme planejado."}`;
     }
@@ -309,17 +309,24 @@ if (process.argv[1] && process.argv[1].endsWith("ia-trader.ts")) {
     IATraderApp.zerar().then((ok) => console.log(ok ? "✅ Zerado!" : "❌ Erro ao zerar"));
   } else if (comando === "pregao" || comando === "--pregao" || comando === "--loop") {
     console.log("🟢 MODO PREGÃO CONTÍNUO INICIADO! Executando ordens a mercado com confluência > 85%...");
+    const logFile = path.resolve("data", "ia-trader-pregao.log");
+    const dir = path.dirname(logFile);
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+    fs.appendFileSync(logFile, `\n\n--- INÍCIO DE PREGÃO CONTÍNUO: ${new Date().toISOString()} ---\n`);
+
     const rodarCiclo = async () => {
       try {
         const res = await IATraderApp.executarCiclo();
-        console.log(`\n[${new Date().toLocaleTimeString()}] 📊 ${res.acao} (Posição: ${res.posicao.status})`);
+        const linha = `[${new Date().toLocaleTimeString()}] 📊 ${res.acao} (Posição: ${res.posicao.status})`;
+        console.log(linha);
         console.log(res.relatorio);
+        fs.appendFileSync(logFile, `${linha}\n${res.relatorio}\n---\n`);
       } catch (e: any) {
         console.error("Erro no ciclo de pregão:", e?.message);
       }
     };
     rodarCiclo();
-    setInterval(rodarCiclo, 15000);
+    setInterval(rodarCiclo, 12000);
   } else {
     IATraderApp.executarCiclo().then((r) => console.log("\n" + r.relatorio)).catch(console.error);
   }
