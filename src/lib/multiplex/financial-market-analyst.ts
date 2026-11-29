@@ -363,7 +363,7 @@ ${params.exigirOperacao ? `
     probabilidade: number;
     limiteMinimoProbabilidade?: number;
   }): Promise<{ sucesso: boolean; mensagem: string; executado: boolean }> {
-    const minProb = params.limiteMinimoProbabilidade || 65;
+    const minProb = params.limiteMinimoProbabilidade || 85;
 
     if (params.probabilidade < minProb) {
       return {

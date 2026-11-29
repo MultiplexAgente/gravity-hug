@@ -209,29 +209,69 @@ export class IATraderApp {
     } catch (e) {}
 
     const prompt = `
-Você é a I.A TRADER — Sistema Autônomo de Execução no ProfitChart / Toro Trader (1280x720).
+Você é a I.A TRADER — Sistema Autônomo de Execução Operacional no ProfitChart / Toro Trader (resolução 1280x720).
 Assuma o controle operacional ativo e execute ordens a mercado diretamente na plataforma durante o pregão.
 
 ${contextoMacro}
 
-DIRETRIZES OPERACIONAIS DE CONFLUÊNCIA:
-1. Posição Atual: Inspecione se há posição aberta (Comprado, Vendido ou Zerado) com preço e resultado em pontos.
-2. Gerenciamento Ativo:
-   - Se estiver com lucro (+20 pts ou mais), recomende BREAKEVEN arrastando o Stop Loss para o preço de entrada.
-   - Se a tendência seguir forte a favor, recomende MOVER_STOP_GAIN expandindo o alvo para o topo/fundo da VWAP Band.
-3. Decisão de Entrada (Quando Zerado):
-   - Avalie alinhamento de VWAP, Médias Móveis EMA [9] e [21], IFR/RSI [9], Volume e Agressão, CRUZANDO OBRIGATORIAMENTE com o Radar Macroeconômico e Notícias acima.
-   - Quando o fluxo técnico confirmar o sentimento macro (ex: notícias/fatores positivos + preço acima da VWAP e médias apontando para cima, ou aversão ao risco + preço abaixo da VWAP e agressão vendedora), a probabilidade estatística institucional é SUPERIOR A 85% (>85%).
-   - EMITA A ORDEM IMEDIATA: Defina "acao": "COMPRA" ou "acao": "VENDA" com a probabilidade calculada (ex: 88%, 90%, 92%) para que a boleta execute a mercado IMEDIATAMENTE no simulador.
-   - Apenas se o mercado estiver 100% indeciso ou lateral sem nenhum fluxo direcional emita "AGUARDAR".
+REGRAS MANDATÓRIAS DE ANÁLISE DOS INDICADORES E CÁLCULO DE PROBABILIDADE:
+1. LEITURA MINUCIOSA DOS INDICADORES NA TELA (LEIA OS VALORES REAIS, NÃO INVENTE):
+   - Preço atual de cotação e distância das bandas.
+   - Posição em relação à VWAP e bandas de volatilidade da VWAP (Preço acima favorece Compra; Preço abaixo favorece Venda).
+   - Médias Móveis MM9 e MM21: inclinação e cruzamento (MM9 acima de MM21 apontando para cima = tendência de alta).
+   - IFR / RSI (Valor numérico na tela, ex: 62.18, 70, 30).
+   - Volume, Delta acumulado, Delta por candle e Agressão compradora/vendedora.
+   - Volume Profile: POC, VAH e VAL.
 
-Retorne JSON puro:
+2. CÁLCULO OBJETIVO DA PROBABILIDADE ESTATÍSTICA DE ACERTO (%):
+   Avalie os pesos técnicos e macroeconômicos:
+   • Posição do preço em relação à VWAP e bandas: até +25%
+   • Alinhamento e inclinação das Médias MM9 e MM21: até +25%
+   • IFR/RSI (momentum a favor ou exaustão reversiva em banda): até +20%
+   • Volume, Agressão e Delta confirmando o fluxo: até +15%
+   • Radar Macroeconômico em tempo real: até +15%
+
+   Calcule obrigatoriamente:
+   - probabilidadeCompra: percentual estatístico estimado (0 a 100)
+   - probabilidadeVenda: percentual estatístico estimado (0 a 100)
+   - maiorProbabilidade: o maior valor entre compra e venda
+
+3. DIRETRIZES DE EXECUÇÃO DIRETA COM FILTRO DE 85%:
+   - Se estiver ZERADO:
+     • Se probabilidadeCompra > 85%: A ação DEVE SER "COMPRA" para disparar 'C Mercado'.
+     • Se probabilidadeVenda > 85%: A ação DEVE SER "VENDA" para disparar 'V Mercado'.
+     • Se a maior probabilidade for <= 85%: Defina "acao": "AGUARDAR" e justifique o que falta para atingir os 85%.
+   - Se já estiver POSICIONADO:
+     • BREAKEVEN: Se o lucro estiver em +20 pts ou mais, recomende "BREAKEVEN" para puxar o Stop Loss ao preço de entrada (0 a 0).
+     • MOVER_STOP_GAIN: Se a confluência indicar continuação forte buscando o teto/fundo da VWAP, recomende "MOVER_STOP_GAIN".
+     • ZERAR: Se houver reversão abrupta de fluxo contra a posição.
+     • MANTER: Se a posição estiver evoluindo normalmente.
+
+Retorne EXCLUSIVAMENTE formato JSON puro:
 {
-  "posicao": { "status": "comprado" | "vendido" | "zerado", "contratos": number, "precoEntrada": "string", "resultadoPontos": "string" },
+  "posicao": {
+    "status": "comprado" | "vendido" | "zerado",
+    "contratos": number,
+    "precoEntrada": "string",
+    "resultadoPontos": "string"
+  },
+  "indicadoresDetectados": {
+    "precoAtual": "string",
+    "vwap": "string",
+    "posicaoVwap": "acima" | "abaixo" | "neutro",
+    "medias": "string",
+    "ifr": "string",
+    "volumeDelta": "string"
+  },
+  "analiseProbabilidade": {
+    "probabilidadeCompra": number,
+    "probabilidadeVenda": number,
+    "maiorProbabilidade": number,
+    "fundamentoEstatistico": "string"
+  },
   "stopLoss": { "preco": "string", "pontosTexto": "string", "alca": { "x": number, "y": number } },
   "stopGain": { "preco": "string", "pontosTexto": "string", "alca": { "x": number, "y": number } },
-  "indicadores": { "ifr": "string", "medias": "string", "vwap": "string" },
-  "acao": "BREAKEVEN" | "MOVER_STOP_GAIN" | "COMPRA" | "VENDA" | "ZERAR" | "AGUARDAR" | "MANTER",
+  "acao": "COMPRA" | "VENDA" | "BREAKEVEN" | "MOVER_STOP_GAIN" | "ZERAR" | "AGUARDAR" | "MANTER",
   "probabilidade": number,
   "arrasto": { "origemX": number, "origemY": number, "destinoX": number, "destinoY": number },
   "justificativa": "string"
@@ -265,7 +305,22 @@ Retorne JSON puro:
     const parsed = JSON.parse(raw.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim());
 
     const posicao = parsed.posicao || { status: "zerado", contratos: 0 };
-    const acao = parsed.acao || "MANTER";
+    const probCompra = Number(parsed.analiseProbabilidade?.probabilidadeCompra) || 0;
+    const probVenda = Number(parsed.analiseProbabilidade?.probabilidadeVenda) || 0;
+    const probFinal = Number(parsed.analiseProbabilidade?.maiorProbabilidade) || Number(parsed.probabilidade) || Math.max(probCompra, probVenda);
+
+    let acao = parsed.acao || "AGUARDAR";
+    // Execução rigorosa conforme probabilidade da própria análise
+    if (posicao.status === "zerado") {
+      if (probCompra > 85 && probCompra >= probVenda) {
+        acao = "COMPRA";
+      } else if (probVenda > 85 && probVenda > probCompra) {
+        acao = "VENDA";
+      } else if ((acao === "COMPRA" || acao === "VENDA") && probFinal <= 85) {
+        acao = "AGUARDAR";
+      }
+    }
+
     let statusExecucao = "";
 
     if (acao === "BREAKEVEN" || acao === "MOVER_STOP_LOSS") {
@@ -281,28 +336,29 @@ Retorne JSON puro:
       const dX = parsed.arrasto?.destinoX || 880;
       const dY = parsed.arrasto?.destinoY || 165;
       await IATraderApp.arrastar(oX, oY, dX, dY, 30);
-      statusExecucao = `🎯 **STOP GAIN ESTICADO PARA NOVO ALVO:**\nArrastado no gráfico de Y=${oY} para Y=${dY} (Topo da VWAP Band). Alvo expandido com confluência de ${parsed.probabilidade}%!`;
-    } else if ((acao === "COMPRA" || acao === "VENDA") && (parsed.probabilidade || 0) <= 85) {
-      statusExecucao = `⏸️ **OPERAÇÃO NÃO EXECUTADA (FILTRO DE 85%):**\nProbabilidade calculada de ${parsed.probabilidade}% não atingiu o critério mínimo obrigatório (> 85%). Permanece em observação.\nFundamento: ${parsed.justificativa || "Aguardando confluência plena de indicadores."}`;
+      statusExecucao = `🎯 **STOP GAIN ESTICADO PARA NOVO ALVO:**\nArrastado no gráfico de Y=${oY} para Y=${dY} (Topo da VWAP Band). Alvo expandido com confluência de ${probFinal}%!`;
+    } else if ((acao === "COMPRA" || acao === "VENDA") && probFinal <= 85) {
+      statusExecucao = `⏸️ **OPERAÇÃO NÃO EXECUTADA (FILTRO DE 85%):**\nProbabilidade calculada de ${probFinal}% não atingiu o critério mínimo obrigatório (> 85%). Permanece em observação.\nFundamento: ${parsed.justificativa || parsed.analiseProbabilidade?.fundamentoEstatistico || "Aguardando confluência plena de indicadores."}`;
     } else if (acao === "COMPRA") {
       await IATraderApp.comprar();
-      statusExecucao = `🟢 **ORDEM DE COMPRA EXECUTADA A MERCADO:**\nDisparado clique físico no botão C Mercado com ${parsed.probabilidade}% de probabilidade.\nFundamento: ${parsed.justificativa || "Confluência de indicadores superior a 85%."}`;
+      statusExecucao = `🟢 **ORDEM DE COMPRA EXECUTADA A MERCADO:**\nDisparado clique físico no botão C Mercado com ${probFinal}% de probabilidade da análise.\nFundamento: ${parsed.justificativa || parsed.analiseProbabilidade?.fundamentoEstatistico || "Confluência de indicadores superior a 85%."}`;
     } else if (acao === "VENDA") {
       await IATraderApp.vender();
-      statusExecucao = `🔴 **ORDEM DE VENDA EXECUTADA A MERCADO:**\nDisparado clique físico no botão V Mercado com ${parsed.probabilidade}% de probabilidade.\nFundamento: ${parsed.justificativa || "Confluência de indicadores superior a 85%."}`;
+      statusExecucao = `🔴 **ORDEM DE VENDA EXECUTADA A MERCADO:**\nDisparado clique físico no botão V Mercado com ${probFinal}% de probabilidade da análise.\nFundamento: ${parsed.justificativa || parsed.analiseProbabilidade?.fundamentoEstatistico || "Confluência de indicadores superior a 85%."}`;
     } else if (acao === "ZERAR") {
       await IATraderApp.zerar();
       statusExecucao = `⚡ **POSIÇÃO ENCERRADA A MERCADO (ZERAR):**\nPosição e ordens canceladas imediatamente no botão Zerar.`;
     } else {
-      statusExecucao = `📊 **MERCADO EM OBSERVAÇÃO / POSIÇÃO MANTIDA:**\n${parsed.justificativa || "Aguardando confluência superior a 85% para nova entrada."}`;
+      statusExecucao = `📊 **MERCADO EM OBSERVAÇÃO / POSIÇÃO MANTIDA:**\n${parsed.justificativa || parsed.analiseProbabilidade?.fundamentoEstatistico || "Aguardando confluência superior a 85% para nova entrada."}`;
     }
 
     const relatorio = `📈 **I.A TRADER — RELATÓRIO OPERACIONAL**
 - **Posição**: ${posicao.status?.toUpperCase()} (${posicao.contratos || 1} Contrato)
-- **Preço de Entrada**: ${posicao.precoEntrada || "Detectado na tela"} | **Resultado**: ${posicao.resultadoPontos || "Em andamento"}
+- **Preço de Entrada**: ${posicao.precoEntrada || "Detectado na tela"} | **Resultado**: ${posicao.resultadoPontos || "0"}
 - **Stop Gain**: ${parsed.stopGain?.preco || "No gráfico"} (${parsed.stopGain?.pontosTexto || ""})
 - **Stop Loss**: ${parsed.stopLoss?.preco || "No gráfico"} (${parsed.stopLoss?.pontosTexto || ""})
-- **Indicadores**: IFR ${parsed.indicadores?.ifr || "Lido"} | VWAP ${parsed.indicadores?.vwap || "Lido"} | Médias ${parsed.indicadores?.medias || "Lidas"}
+- **Indicadores Detectados**: IFR ${parsed.indicadoresDetectados?.ifr || parsed.indicadores?.ifr || "Lido"} | VWAP ${parsed.indicadoresDetectados?.vwap || parsed.indicadores?.vwap || "Lido"} (${parsed.indicadoresDetectados?.posicaoVwap || "Preço"}) | Médias ${parsed.indicadoresDetectados?.medias || parsed.indicadores?.medias || "Lidas"}
+- **Probabilidade Calculada**: Compra: ${probCompra}% | Venda: ${probVenda}% (Confluência Maior: ${probFinal}%)
 
 ${statusExecucao}`;
 

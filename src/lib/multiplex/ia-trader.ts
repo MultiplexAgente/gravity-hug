@@ -288,13 +288,21 @@ Retorne EXCLUSIVAMENTE formato JSON puro:
         await IATrader.arrastarOrdem(origemX, origemY, destinoX, destinoY, 30);
         msgExecucao = `🎯 **STOP GAIN ESTICADO / BUSCA DE ALVO EXPANDIDO:**\nArrastado no gráfico de Y=${origemY} para Y=${destinoY} (${acaoRecomendada.novoPrecoAlvo || "Topo da Banda VWAP"}). Alvo maximizado com probabilidade calculada de ${acaoRecomendada.probabilidadeAcerto}%!`;
       } else if (acaoRecomendada.tipo === "COMPRA_MERCADO") {
-        const binPath = path.resolve("bin", "hug-win32.exe");
-        await execFileAsync(binPath, ["toro_compra", "1092", "485"], { windowsHide: true, timeout: 6000 });
-        msgExecucao = `🟢 **ORDEM DE COMPRA EXECUTADA A MERCADO:**\nDisparado clique físico no botão **C Mercado** (X=1092, Y=485) com ${acaoRecomendada.probabilidadeAcerto}% de probabilidade de acerto.`;
+        if (acaoRecomendada.probabilidadeAcerto <= 85) {
+          msgExecucao = `⏸️ **OPERAÇÃO NÃO EXECUTADA (FILTRO DE 85%):**\nProbabilidade calculada de ${acaoRecomendada.probabilidadeAcerto}% não atingiu o critério mínimo obrigatório (> 85%). Permanece em observação.\nFundamento: ${acaoRecomendada.justificativa}`;
+        } else {
+          const binPath = path.resolve("bin", "hug-win32.exe");
+          await execFileAsync(binPath, ["toro_compra"], { windowsHide: true, timeout: 6000 });
+          msgExecucao = `🟢 **ORDEM DE COMPRA EXECUTADA A MERCADO:**\nDisparado clique físico no botão **C Mercado** com ${acaoRecomendada.probabilidadeAcerto}% de probabilidade de acerto.\nFundamento: ${acaoRecomendada.justificativa}`;
+        }
       } else if (acaoRecomendada.tipo === "VENDA_MERCADO") {
-        const binPath = path.resolve("bin", "hug-win32.exe");
-        await execFileAsync(binPath, ["toro_venda", "1172", "485"], { windowsHide: true, timeout: 6000 });
-        msgExecucao = `🔴 **ORDEM DE VENDA EXECUTADA A MERCADO:**\nDisparado clique físico no botão **V Mercado** (X=1172, Y=485) com ${acaoRecomendada.probabilidadeAcerto}% de probabilidade de acerto.`;
+        if (acaoRecomendada.probabilidadeAcerto <= 85) {
+          msgExecucao = `⏸️ **OPERAÇÃO NÃO EXECUTADA (FILTRO DE 85%):**\nProbabilidade calculada de ${acaoRecomendada.probabilidadeAcerto}% não atingiu o critério mínimo obrigatório (> 85%). Permanece em observação.\nFundamento: ${acaoRecomendada.justificativa}`;
+        } else {
+          const binPath = path.resolve("bin", "hug-win32.exe");
+          await execFileAsync(binPath, ["toro_venda"], { windowsHide: true, timeout: 6000 });
+          msgExecucao = `🔴 **ORDEM DE VENDA EXECUTADA A MERCADO:**\nDisparado clique físico no botão **V Mercado** com ${acaoRecomendada.probabilidadeAcerto}% de probabilidade de acerto.\nFundamento: ${acaoRecomendada.justificativa}`;
+        }
       } else if (acaoRecomendada.tipo === "ZERAR") {
         const binPath = path.resolve("bin", "hug-win32.exe");
         await execFileAsync(binPath, ["toro_zerar"], { windowsHide: true, timeout: 6000 });
