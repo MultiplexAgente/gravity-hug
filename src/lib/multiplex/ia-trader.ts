@@ -55,6 +55,48 @@ export interface ResultadoCicloIATrader {
 export class IATrader {
   private static RESOLUTION_WIDTH = 1280;
   private static RESOLUTION_HEIGHT = 720;
+  private static timerPregao: NodeJS.Timeout | null = null;
+  public static pregaoAtivo: boolean = false;
+  public static ultimoRelatorio: string = "";
+
+  /**
+   * Ativa o modo de pregão contínuo da I.A Trader
+   */
+  public static async iniciarPregaoContinuo(openAiKey: string): Promise<string> {
+    if (IATrader.pregaoAtivo) {
+      return "🟢 O modo pregão contínuo da I.A Trader já está em execução no Toro Trader.";
+    }
+    IATrader.pregaoAtivo = true;
+
+    // Dispara o ciclo inicial imediato
+    const resInicial = await IATrader.executarCicloOperacional(openAiKey);
+    IATrader.ultimoRelatorio = resInicial.mensagem;
+
+    // Loop contínuo a cada 15 segundos durante o pregão
+    IATrader.timerPregao = setInterval(async () => {
+      if (!IATrader.pregaoAtivo) return;
+      try {
+        const res = await IATrader.executarCicloOperacional(openAiKey);
+        IATrader.ultimoRelatorio = res.mensagem;
+      } catch (err: any) {
+        console.error("[I.A Trader Pregão]", err?.message);
+      }
+    }, 15000);
+
+    return `🟢 **MODO PREGÃO CONTÍNUO DA I.A TRADER INICIADO COM SUCESSO!**\n\nMonitorando a tela do Toro Trader (ProfitChart) ininterruptamente a cada 15 segundos:\n- **Filtro de Probabilidade**: Superior a 85% para qualquer disparo\n- **Execução**: Estritamente a mercado nos botões C Mercado e V Mercado\n- **Gestão de Ganhos**: Stop Loss no Breakeven (+20 pts) e Stop Gain esticado para as bandas extremas de VWAP\n\n${resInicial.mensagem}`;
+  }
+
+  /**
+   * Pausa o modo de pregão contínuo
+   */
+  public static pararPregaoContinuo(): string {
+    IATrader.pregaoAtivo = false;
+    if (IATrader.timerPregao) {
+      clearInterval(IATrader.timerPregao);
+      IATrader.timerPregao = null;
+    }
+    return "🛑 **MODO PREGÃO CONTÍNUO PAUSADO.** As posições e ordens atuais estão sob salvaguarda.";
+  }
 
   /**
    * 1. Executa Drag and Drop de ordens no gráfico de forma nativa e silenciosa

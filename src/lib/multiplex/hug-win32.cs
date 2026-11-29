@@ -124,23 +124,23 @@ namespace HugAutomation
             if (type == "right_click")
             {
                 mouse_event(MOUSEEVENTF_RIGHTDOWN, 0, 0, 0, 0);
-                Thread.Sleep(40);
+                Thread.Sleep(120);
                 mouse_event(MOUSEEVENTF_RIGHTUP, 0, 0, 0, 0);
             }
             else if (type == "double_click")
             {
                 mouse_event(MOUSEEVENTF_LEFTDOWN, 0, 0, 0, 0);
-                Thread.Sleep(40);
+                Thread.Sleep(60);
                 mouse_event(MOUSEEVENTF_LEFTUP, 0, 0, 0, 0);
                 Thread.Sleep(100);
                 mouse_event(MOUSEEVENTF_LEFTDOWN, 0, 0, 0, 0);
-                Thread.Sleep(40);
+                Thread.Sleep(60);
                 mouse_event(MOUSEEVENTF_LEFTUP, 0, 0, 0, 0);
             }
             else
             {
                 mouse_event(MOUSEEVENTF_LEFTDOWN, 0, 0, 0, 0);
-                Thread.Sleep(50);
+                Thread.Sleep(80);
                 mouse_event(MOUSEEVENTF_LEFTUP, 0, 0, 0, 0);
             }
         }
@@ -177,6 +177,18 @@ namespace HugAutomation
             keybd_event(0x10, 0, 2, 0); // VK_SHIFT UP
         }
 
+        static void PressAltKey(byte vk)
+        {
+            keybd_event(0x12, 0, 0, 0); // VK_MENU DOWN
+            Thread.Sleep(60);
+            keybd_event(vk, 0, 0, 0);
+            Thread.Sleep(60);
+            keybd_event(vk, 0, 2, 0);
+            Thread.Sleep(40);
+            keybd_event(0x12, 0, 2, 0); // VK_MENU UP
+            Thread.Sleep(100);
+        }
+
         static void PressCtrlZ()
         {
             keybd_event(VK_CONTROL, 0, 0, 0);
@@ -205,7 +217,6 @@ namespace HugAutomation
             catch { }
 
             ShowWindow(hWnd, SW_RESTORE);
-            ShowWindow(hWnd, SW_MAXIMIZE);
             ShowWindow(hWnd, SW_SHOW);
 
             IntPtr fg = GetForegroundWindow();
@@ -361,6 +372,30 @@ namespace HugAutomation
             }
         }
 
+        static void ChartTradingOrder(bool isBuy, int targetY = 0)
+        {
+            EnsureToroOpenAndFocused();
+            Thread.Sleep(200);
+
+            byte modifier = isBuy ? (byte)0x10 : (byte)0x11; // Shift para compra, Ctrl para venda
+            keybd_event(modifier, 0, 0, 0);
+            Thread.Sleep(100);
+
+            int x = 650;
+            int y = targetY > 0 ? targetY : (isBuy ? 330 : 450);
+
+            SetCursorPos(x, y);
+            Thread.Sleep(80);
+
+            mouse_event(MOUSEEVENTF_LEFTDOWN, 0, 0, 0, 0);
+            Thread.Sleep(100);
+            mouse_event(MOUSEEVENTF_LEFTUP, 0, 0, 0, 0);
+            Thread.Sleep(80);
+
+            keybd_event(modifier, 0, 2, 0); // modifier UP
+            Thread.Sleep(100);
+        }
+
         static void Main(string[] args)
         {
             Attach();
@@ -464,20 +499,30 @@ namespace HugAutomation
                 else if (cmd == "toro_compra")
                 {
                     EnsureToroOpenAndFocused();
-                    Thread.Sleep(300);
+                    Thread.Sleep(200);
 
                     int targetX = args.Length >= 3 ? int.Parse(args[1]) : 1092;
                     int targetY = args.Length >= 3 ? int.Parse(args[2]) : 350;
-                    Click(targetX, targetY, "click");
+                    Click(targetX, targetY, "click"); // Clique direto e exclusivo no botão C Mercado (A MERCADO!)
                 }
                 else if (cmd == "toro_venda")
                 {
                     EnsureToroOpenAndFocused();
-                    Thread.Sleep(300);
+                    Thread.Sleep(200);
 
                     int targetX = args.Length >= 3 ? int.Parse(args[1]) : 1172;
                     int targetY = args.Length >= 3 ? int.Parse(args[2]) : 350;
-                    Click(targetX, targetY, "click");
+                    Click(targetX, targetY, "click"); // Clique direto e exclusivo no botão V Mercado (A MERCADO!)
+                }
+                else if (cmd == "toro_chart_compra")
+                {
+                    int y = args.Length >= 2 ? int.Parse(args[1]) : 330;
+                    ChartTradingOrder(true, y);
+                }
+                else if (cmd == "toro_chart_venda")
+                {
+                    int y = args.Length >= 2 ? int.Parse(args[1]) : 450;
+                    ChartTradingOrder(false, y);
                 }
                 else if (cmd == "toro_zerar")
                 {
@@ -489,6 +534,20 @@ namespace HugAutomation
                     Click(1132, 425, "click");
                     Thread.Sleep(100);
                     PressCtrlZ();
+                }
+                else if (cmd == "alt_key" && args.Length >= 2)
+                {
+                    EnsureToroOpenAndFocused();
+                    int vk = int.Parse(args[1]);
+                    PressAltKey((byte)vk);
+                }
+                else if (cmd == "key" && args.Length >= 2)
+                {
+                    EnsureToroOpenAndFocused();
+                    int vk = int.Parse(args[1]);
+                    keybd_event((byte)vk, 0, 0, 0);
+                    Thread.Sleep(50);
+                    keybd_event((byte)vk, 0, KEYEVENTF_KEYUP, 0);
                 }
             }
             catch (Exception ex)

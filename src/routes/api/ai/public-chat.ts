@@ -532,6 +532,35 @@ export const Route = createFileRoute("/api/ai/public-chat")({
               ? (typeof images[0] === "string" ? images[0] : (images[0] as any)?.dataUrl)
               : undefined;
 
+            const querPregaoContinuo = /(?:todo\s+o\s+preg[ãa]o|fic(?:ar|e)\s+gerando|preg[ãa]o\s+cont[íi]nuo|inici(?:e|ar)\s+preg[ãa]o|automatiz(?:e|ar)\s+preg[ãa]o|durante\s+o\s+preg[ãa]o|continu(?:a|e)\s+executando)/i.test(combinedMessage);
+            const querPararPregao = /(?:par(?:e|ar)|paus(?:e|ar)|desativ(?:e|ar))\s+(?:o\s+)?preg[ãa]o/i.test(combinedMessage);
+
+            if (querPararPregao) {
+              const msgParar = IATrader.pararPregaoContinuo();
+              return Response.json({
+                ok: true,
+                reply: msgParar,
+                transcription: audioTranscription || undefined,
+                modelUsed: "gpt-4o",
+                requestId: `comp_${Date.now().toString(36)}`,
+                conversationId: convId,
+                viaGateway: false,
+              });
+            }
+
+            if (querPregaoContinuo) {
+              const msgPregao = await IATrader.iniciarPregaoContinuo(openAiKey);
+              return Response.json({
+                ok: true,
+                reply: msgPregao,
+                transcription: audioTranscription || undefined,
+                modelUsed: "gpt-4o",
+                requestId: `comp_${Date.now().toString(36)}`,
+                conversationId: convId,
+                viaGateway: false,
+              });
+            }
+
             // Se for ciclo operacional completo da I.A Trader (execução de trade > 85%, mover stop, buscar alvos, gerenciar trade)
             if (querIATraderCiclo || querMoverStopToro || querMoverGainToro || querExecutarOperacao) {
               const resCiclo = await IATrader.executarCicloOperacional(openAiKey, imgParaAnalise);

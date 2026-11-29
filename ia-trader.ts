@@ -307,6 +307,19 @@ if (process.argv[1] && process.argv[1].endsWith("ia-trader.ts")) {
     IATraderApp.moverStopGainAlvo().then((ok) => console.log(ok ? "✅ Stop Gain esticado!" : "❌ Erro ao mover"));
   } else if (comando === "zerar") {
     IATraderApp.zerar().then((ok) => console.log(ok ? "✅ Zerado!" : "❌ Erro ao zerar"));
+  } else if (comando === "pregao" || comando === "--pregao" || comando === "--loop") {
+    console.log("🟢 MODO PREGÃO CONTÍNUO INICIADO! Executando ordens a mercado com confluência > 85%...");
+    const rodarCiclo = async () => {
+      try {
+        const res = await IATraderApp.executarCiclo();
+        console.log(`\n[${new Date().toLocaleTimeString()}] 📊 ${res.acao} (Posição: ${res.posicao.status})`);
+        console.log(res.relatorio);
+      } catch (e: any) {
+        console.error("Erro no ciclo de pregão:", e?.message);
+      }
+    };
+    rodarCiclo();
+    setInterval(rodarCiclo, 15000);
   } else {
     IATraderApp.executarCiclo().then((r) => console.log("\n" + r.relatorio)).catch(console.error);
   }
