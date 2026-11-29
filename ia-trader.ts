@@ -143,7 +143,7 @@ export class IATraderApp {
    */
   public static async comprar(): Promise<boolean> {
     await IATraderApp.focarToroTrader();
-    return IATraderApp.clicar(1092, 350);
+    return IATraderApp.clicar(1092, 485);
   }
 
   /**
@@ -151,7 +151,7 @@ export class IATraderApp {
    */
   public static async vender(): Promise<boolean> {
     await IATraderApp.focarToroTrader();
-    return IATraderApp.clicar(1172, 350);
+    return IATraderApp.clicar(1172, 485);
   }
 
   /**
@@ -163,7 +163,7 @@ export class IATraderApp {
       await execFileAsync(IATraderApp.binPath, ["toro_zerar"], { windowsHide: true, timeout: 5000 });
       return true;
     }
-    return IATraderApp.clicar(1132, 398);
+    return IATraderApp.clicar(1132, 560);
   }
 
   /**

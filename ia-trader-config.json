@@ -10,10 +10,10 @@
     "software": "Toro Trader / ProfitChart Nelogica",
     "resolucaoMonitor": "1280x720",
     "coordenadasBotoes": {
-      "compraMercado": { "x": 1092, "y": 350, "botao": "C Mercado" },
-      "vendaMercado": { "x": 1172, "y": 350, "botao": "V Mercado" },
-      "zerar": { "x": 1132, "y": 398, "botao": "Zerar" },
-      "cancelarOrdensZerar": { "x": 1132, "y": 425, "botao": "Cancelar ordens + Zerar" },
+      "compraMercado": { "x": 1092, "y": 485, "botao": "C Mercado" },
+      "vendaMercado": { "x": 1172, "y": 485, "botao": "V Mercado" },
+      "zerar": { "x": 1132, "y": 560, "botao": "Zerar" },
+      "cancelarOrdensZerar": { "x": 1132, "y": 595, "botao": "Cancelar ordens + Zerar" },
       "atalhoTecladoZerar": "Ctrl+Z"
     }
   },

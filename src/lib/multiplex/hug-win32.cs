@@ -49,6 +49,26 @@ namespace HugAutomation
         static extern bool IsWindowVisible(IntPtr hWnd);
 
         [DllImport("user32.dll")]
+        static extern IntPtr GetMenu(IntPtr hWnd);
+
+        [DllImport("user32.dll")]
+        static extern int GetMenuItemCount(IntPtr hMenu);
+
+        [DllImport("user32.dll")]
+        static extern IntPtr GetSubMenu(IntPtr hMenu, int nPos);
+
+        [DllImport("user32.dll")]
+        static extern int GetMenuString(IntPtr hMenu, uint uIDItem, StringBuilder lpString, int nMaxCount, uint uFlag);
+
+        [DllImport("user32.dll")]
+        static extern uint GetMenuItemID(IntPtr hMenu, int nPos);
+
+        [DllImport("user32.dll")]
+        static extern bool PostMessage(IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam);
+
+        const uint WM_COMMAND = 0x0111;
+
+        [DllImport("user32.dll")]
         static extern IntPtr GetForegroundWindow();
 
         [DllImport("user32.dll")]
@@ -396,6 +416,37 @@ namespace HugAutomation
             Thread.Sleep(100);
         }
 
+        static void DumpMenus()
+        {
+            EnsureToroOpenAndFocused();
+            IntPtr hWnd = (IntPtr)132592;
+            IntPtr hMenu = GetMenu(hWnd);
+            if (hMenu == IntPtr.Zero)
+            {
+                Console.WriteLine("Nenhum menu padrão HMENU detectado.");
+                return;
+            }
+            int count = GetMenuItemCount(hMenu);
+            for (int i = 0; i < count; i++)
+            {
+                StringBuilder sb = new StringBuilder(256);
+                GetMenuString(hMenu, (uint)i, sb, 256, 0x0400);
+                Console.WriteLine("Menu [" + i + "]: " + sb.ToString());
+                IntPtr hSub = GetSubMenu(hMenu, i);
+                if (hSub != IntPtr.Zero)
+                {
+                    int subCount = GetMenuItemCount(hSub);
+                    for (int j = 0; j < subCount; j++)
+                    {
+                        StringBuilder sbSub = new StringBuilder(256);
+                        GetMenuString(hSub, (uint)j, sbSub, 256, 0x0400);
+                        uint id = GetMenuItemID(hSub, j);
+                        Console.WriteLine("   -> ID: " + id + " | " + sbSub.ToString());
+                    }
+                }
+            }
+        }
+
         static void Main(string[] args)
         {
             Attach();
@@ -496,14 +547,18 @@ namespace HugAutomation
                 {
                     EnsureToroOpenAndFocused();
                 }
+                else if (cmd == "toro_menus")
+                {
+                    DumpMenus();
+                }
                 else if (cmd == "toro_compra")
                 {
                     EnsureToroOpenAndFocused();
                     Thread.Sleep(200);
 
                     int targetX = args.Length >= 3 ? int.Parse(args[1]) : 1092;
-                    int targetY = args.Length >= 3 ? int.Parse(args[2]) : 350;
-                    Click(targetX, targetY, "click"); // Clique direto e exclusivo no botão C Mercado (A MERCADO!)
+                    int targetY = args.Length >= 3 ? int.Parse(args[2]) : 485;
+                    Click(targetX, targetY, "click"); // Botão C Mercado real (Y=485 na resolução 1280x720)
                 }
                 else if (cmd == "toro_venda")
                 {
@@ -511,8 +566,8 @@ namespace HugAutomation
                     Thread.Sleep(200);
 
                     int targetX = args.Length >= 3 ? int.Parse(args[1]) : 1172;
-                    int targetY = args.Length >= 3 ? int.Parse(args[2]) : 350;
-                    Click(targetX, targetY, "click"); // Clique direto e exclusivo no botão V Mercado (A MERCADO!)
+                    int targetY = args.Length >= 3 ? int.Parse(args[2]) : 485;
+                    Click(targetX, targetY, "click"); // Botão V Mercado real (Y=485 na resolução 1280x720)
                 }
                 else if (cmd == "toro_chart_compra")
                 {
@@ -529,9 +584,9 @@ namespace HugAutomation
                     EnsureToroOpenAndFocused();
                     Thread.Sleep(300);
 
-                    Click(1132, 398, "click");
+                    Click(1132, 560, "click");
                     Thread.Sleep(100);
-                    Click(1132, 425, "click");
+                    Click(1132, 595, "click");
                     Thread.Sleep(100);
                     PressCtrlZ();
                 }
