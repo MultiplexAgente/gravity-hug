@@ -353,17 +353,31 @@ export const HugAgentsService = {
             }
           }
 
-          const hasTrader = parsed.some((a: any) => a.name && (a.name.includes("Trader") || a.name.includes("Mercado")));
-          if (!hasTrader) {
+          // Garante que o Agente I.A Trader esteja SEMPRE presente E NO TOPO da lista (index 0) para visibilidade imediata
+          const traderIdx = parsed.findIndex((a: any) => a.name && (a.name.includes("Trader") || a.name.includes("Mercado")));
+          if (traderIdx >= 0) {
+            const [traderAgente] = parsed.splice(traderIdx, 1);
+            traderAgente.name = "I.A Trader";
+            traderAgente.role = "Execução Autônoma no Toro Trader / Profit";
+            traderAgente.avatarIcon = "TrendingUp";
+            traderAgente.active = true;
+            parsed.unshift(traderAgente);
+            mudou = true;
+          } else {
             const tplTrader = OFFICIAL_AGENT_TEMPLATES.find((t) => t.name.includes("Trader"));
             if (tplTrader) {
               const novoTrader = {
                 ...tplTrader,
                 id: `agent-hug-trader-${Date.now().toString(36)}`,
+                name: "I.A Trader",
+                role: "Execução Autônoma no Toro Trader / Profit",
+                avatarIcon: "TrendingUp",
+                active: true,
                 createdAt: new Date().toISOString(),
                 updatedAt: new Date().toISOString(),
               };
-              parsed.splice(2, 0, novoTrader);
+              parsed.unshift(novoTrader);
+              mudou = true;
             }
           }
 

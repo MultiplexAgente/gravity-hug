@@ -281,6 +281,8 @@ namespace HugAutomation
                 AttachThreadInput(myThread, targetThread, true);
             }
 
+            SetWindowPos(hWnd, (IntPtr)(-1), 0, 0, 0, 0, 0x0043); // HWND_TOPMOST
+            SetWindowPos(hWnd, (IntPtr)(-2), 0, 0, 0, 0, 0x0043); // HWND_NOTOPMOST
             BringWindowToTop(hWnd);
             SetForegroundWindow(hWnd);
             SwitchToThisWindow(hWnd, true);
@@ -485,12 +487,12 @@ namespace HugAutomation
             EnsureToroOpenAndFocused();
             Thread.Sleep(200);
 
-            byte modifier = isBuy ? (byte)0x10 : (byte)0x11; // Shift para compra, Ctrl para venda
+            byte modifier = isBuy ? (byte)0x10 : (byte)0x12; // Shift para compra, Alt para venda
             keybd_event(modifier, 0, 0, 0);
             Thread.Sleep(100);
 
-            int x = 650;
-            int y = targetY > 0 ? targetY : (isBuy ? 330 : 450);
+            int x = 800; // Centro do gráfico ativo (662 a 1000)
+            int y = targetY > 0 ? targetY : 280;
 
             SetCursorPos(x, y);
             Thread.Sleep(80);
@@ -500,7 +502,7 @@ namespace HugAutomation
             mouse_event(MOUSEEVENTF_LEFTUP, 0, 0, 0, 0);
             Thread.Sleep(80);
 
-            keybd_event(modifier, 0, 2, 0); // modifier UP
+            keybd_event(modifier, 0, 2, 0); // KEYUP
             Thread.Sleep(100);
         }
 
@@ -654,66 +656,36 @@ namespace HugAutomation
                     EnsureToroOpenAndFocused();
                     Thread.Sleep(200);
 
-                    RECT panelRect;
-                    int targetX = 1149;
-                    int targetY = 516;
-                    IntPtr hPanel = IntPtr.Zero;
-
-                    if (args.Length >= 3)
-                    {
-                        targetX = int.Parse(args[1]);
-                        targetY = int.Parse(args[2]);
-                    }
-                    else if (FindChartTradingPanelRect(out panelRect))
-                    {
-                        targetX = panelRect.Left + (int)((panelRect.Right - panelRect.Left) * 0.28);
-                        targetY = panelRect.Top + (int)((panelRect.Bottom - panelRect.Top) * 0.35);
-                    }
+                    int targetX = args.Length >= 3 ? int.Parse(args[1]) : 1104;
+                    int targetY = args.Length >= 3 ? int.Parse(args[2]) : 258;
 
                     Console.WriteLine("DISPARANDO COMPRA A MERCADO em (" + targetX + ", " + targetY + ")...");
                     Click(targetX, targetY, "click");
+                    Thread.Sleep(120);
+                    ChartTradingOrder(true, 280);
                 }
                 else if (cmd == "toro_venda")
                 {
                     EnsureToroOpenAndFocused();
                     Thread.Sleep(200);
 
-                    RECT panelRect;
-                    int targetX = 1233;
-                    int targetY = 516;
-
-                    if (args.Length >= 3)
-                    {
-                        targetX = int.Parse(args[1]);
-                        targetY = int.Parse(args[2]);
-                    }
-                    else if (FindChartTradingPanelRect(out panelRect))
-                    {
-                        targetX = panelRect.Left + (int)((panelRect.Right - panelRect.Left) * 0.72);
-                        targetY = panelRect.Top + (int)((panelRect.Bottom - panelRect.Top) * 0.35);
-                    }
+                    int targetX = args.Length >= 3 ? int.Parse(args[1]) : 1156;
+                    int targetY = args.Length >= 3 ? int.Parse(args[2]) : 258;
 
                     Console.WriteLine("DISPARANDO VENDA A MERCADO em (" + targetX + ", " + targetY + ")...");
                     Click(targetX, targetY, "click");
+                    Thread.Sleep(120);
+                    ChartTradingOrder(false, 280);
                 }
                 else if (cmd == "toro_zerar")
                 {
                     EnsureToroOpenAndFocused();
                     Thread.Sleep(200);
 
-                    RECT panelRect;
-                    int targetX, targetY;
-                    if (FindChartTradingPanelRect(out panelRect))
-                    {
-                        targetX = panelRect.Left + (int)((panelRect.Right - panelRect.Left) * 0.50);
-                        targetY = panelRect.Top + (int)((panelRect.Bottom - panelRect.Top) * 0.85);
-                    }
-                    else
-                    {
-                        targetX = 1190;
-                        targetY = 580;
-                    }
-                    Console.WriteLine("Clicking Zerar at (" + targetX + "," + targetY + ")");
+                    int targetX = 1104;
+                    int targetY = 328;
+
+                    Console.WriteLine("DISPARANDO ZERAR em (" + targetX + ", " + targetY + ")...");
                     Click(targetX, targetY, "click");
                     Thread.Sleep(100);
                     PressCtrlZ();
