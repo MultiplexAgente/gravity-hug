@@ -191,20 +191,8 @@ SUA MISSÃO:
    * 2. Executa Compra a Mercado no Toro Trader (botão C Mercado)
    */
   public static async comprarMercado(openAiKey?: string): Promise<{ sucesso: boolean; mensagem: string }> {
-    let targetX = 1092;
-    let targetY = 350;
-
-    // Se tiver chave e puder escanear, tenta refinar com visão
-    if (openAiKey) {
-      try {
-        const scan = await ToroTraderAutomation.escanearTelaToroTrader(openAiKey);
-        const btnCompra = scan?.controles?.botoes?.compraMercado;
-        if (btnCompra && typeof btnCompra.x === "number" && typeof btnCompra.y === "number") {
-          targetX = btnCompra.x;
-          targetY = btnCompra.y;
-        }
-      } catch {}
-    }
+    const targetX = 1092;
+    const targetY = 350;
 
     // 1. Executa via binário nativo silencioso (hug-win32.exe) que abre/foca e clica sem abrir nenhum CMD
     const binPath = path.resolve("bin", "hug-win32.exe");
@@ -241,19 +229,8 @@ SUA MISSÃO:
    * 3. Executa Venda a Mercado no Toro Trader (botão V Mercado)
    */
   public static async venderMercado(openAiKey?: string): Promise<{ sucesso: boolean; mensagem: string }> {
-    let targetX = 1172;
-    let targetY = 350;
-
-    if (openAiKey) {
-      try {
-        const scan = await ToroTraderAutomation.escanearTelaToroTrader(openAiKey);
-        const btnVenda = scan?.controles?.botoes?.vendaMercado;
-        if (btnVenda && typeof btnVenda.x === "number" && typeof btnVenda.y === "number") {
-          targetX = btnVenda.x;
-          targetY = btnVenda.y;
-        }
-      } catch {}
-    }
+    const targetX = 1172;
+    const targetY = 350;
 
     const binPath = path.resolve("bin", "hug-win32.exe");
     if (fs.existsSync(binPath)) {

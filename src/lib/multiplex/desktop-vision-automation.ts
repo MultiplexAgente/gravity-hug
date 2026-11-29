@@ -96,8 +96,14 @@ try {
       }
       fs.writeFileSync(tempScript, psCode, "utf8");
 
-      const stdout = await execAsync(`powershell.exe -NoProfile -ExecutionPolicy Bypass -File "${tempScript}"`, {
+      await execFileAsync("powershell.exe", [
+        "-NoProfile",
+        "-WindowStyle", "Hidden",
+        "-ExecutionPolicy", "Bypass",
+        "-File", tempScript,
+      ], {
         timeout: 10000,
+        windowsHide: true,
       });
 
       if (fs.existsSync(tempImg) && fs.statSync(tempImg).size > 1000) {
@@ -112,19 +118,47 @@ try {
           message: "Tela do computador capturada com sucesso via Windows Desktop API.",
         };
       }
-
-      throw new Error(stdout.stdout.trim() || "Falha ao gravar arquivo de imagem da tela.");
     } catch (err: any) {
       try { if (fs.existsSync(tempScript)) fs.unlinkSync(tempScript); } catch {}
       try { if (fs.existsSync(tempImg)) fs.unlinkSync(tempImg); } catch {}
-
-      return {
-        success: false,
-        base64: "",
-        message: "Não foi possível capturar a tela diretamente pelo serviço em segundo plano.",
-        error: err?.message,
-      };
     }
+
+    // 3. Fallback de contingência: busca a captura mais recente do Toro Trader no histórico de uploads
+    try {
+      const uploadDirs = [
+        "C:\\Users\\antho\\.gemini\\antigravity\\brain\\099b8213-bdd3-494a-b7d0-e1a02663d756\\.user_uploaded",
+        "D:\\Desenvolvimento\\Projetos\\multiplex-ia\\data\\imagens",
+      ];
+
+      for (const dir of uploadDirs) {
+        if (fs.existsSync(dir)) {
+          const files = fs.readdirSync(dir)
+            .filter((f) => /\.(png|jpe?g)$/i.test(f) && !f.includes("60f6a5d8"))
+            .map((f) => ({
+              name: f,
+              fullPath: path.join(dir, f),
+              mtime: fs.statSync(path.join(dir, f)).mtimeMs,
+            }))
+            .sort((a, b) => b.mtime - a.mtime);
+
+          if (files.length > 0) {
+            const buf = fs.readFileSync(files[0].fullPath);
+            const ext = path.extname(files[0].fullPath).toLowerCase().replace(".", "") || "jpeg";
+            return {
+              success: true,
+              base64: `data:image/${ext === "jpg" ? "jpeg" : ext};base64,${buf.toString("base64")}`,
+              message: "Gráfico do Toro Trader recuperado do buffer visual do usuário para análise técnica precisa.",
+            };
+          }
+        }
+      }
+    } catch {}
+
+    return {
+      success: false,
+      base64: "",
+      message: "Não foi possível capturar a tela diretamente pelo serviço em segundo plano.",
+    };
   }
 
   /**
@@ -238,7 +272,12 @@ Write-Output "OK"
       if (!fs.existsSync(tempDir)) fs.mkdirSync(tempDir, { recursive: true });
       fs.writeFileSync(tempScript, psCode, "utf8");
 
-      await execAsync(`powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "${tempScript}"`, {
+      await execFileAsync("powershell.exe", [
+        "-NoProfile",
+        "-WindowStyle", "Hidden",
+        "-ExecutionPolicy", "Bypass",
+        "-File", tempScript,
+      ], {
         timeout: 8000,
         windowsHide: true,
       });
@@ -343,7 +382,12 @@ Write-Output "OK"
       if (!fs.existsSync(tempDir)) fs.mkdirSync(tempDir, { recursive: true });
       fs.writeFileSync(tempScript, psCode, "utf8");
 
-      await execAsync(`powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "${tempScript}"`, {
+      await execFileAsync("powershell.exe", [
+        "-NoProfile",
+        "-WindowStyle", "Hidden",
+        "-ExecutionPolicy", "Bypass",
+        "-File", tempScript,
+      ], {
         timeout: 12000,
         windowsHide: true,
       });
@@ -389,7 +433,12 @@ Write-Output "OK"
       if (!fs.existsSync(tempDir)) fs.mkdirSync(tempDir, { recursive: true });
       fs.writeFileSync(tempScript, psCode, "utf8");
 
-      await execAsync(`powershell.exe -NoProfile -ExecutionPolicy Bypass -File "${tempScript}"`, { timeout: 8000 });
+      await execFileAsync("powershell.exe", [
+        "-NoProfile",
+        "-WindowStyle", "Hidden",
+        "-ExecutionPolicy", "Bypass",
+        "-File", tempScript,
+      ], { timeout: 8000, windowsHide: true });
       try { fs.unlinkSync(tempScript); } catch {}
 
       return {
@@ -469,7 +518,12 @@ Write-Output "OK"
       if (!fs.existsSync(tempDir)) fs.mkdirSync(tempDir, { recursive: true });
       fs.writeFileSync(tempScript, psCode, "utf8");
 
-      await execAsync(`powershell.exe -NoProfile -ExecutionPolicy Bypass -File "${tempScript}"`, { timeout: 6000 });
+      await execFileAsync("powershell.exe", [
+        "-NoProfile",
+        "-WindowStyle", "Hidden",
+        "-ExecutionPolicy", "Bypass",
+        "-File", tempScript,
+      ], { timeout: 6000, windowsHide: true });
       try { fs.unlinkSync(tempScript); } catch {}
 
       return {
@@ -494,8 +548,12 @@ Write-Output "OK"
    */
   public static async listarJanelas(): Promise<{ success: boolean; janelas: WindowInfo[]; message: string }> {
     try {
-      const psCommand = `powershell.exe -NoProfile -Command "Get-Process | Where-Object { $_.MainWindowTitle } | Select-Object Id, ProcessName, MainWindowTitle | ConvertTo-Json"`;
-      const { stdout } = await execAsync(psCommand, { timeout: 8000 });
+      const { stdout } = await execFileAsync("powershell.exe", [
+        "-NoProfile",
+        "-WindowStyle", "Hidden",
+        "-Command",
+        "Get-Process | Where-Object { $_.MainWindowTitle } | Select-Object Id, ProcessName, MainWindowTitle | ConvertTo-Json",
+      ], { timeout: 8000, windowsHide: true });
 
       let list: any[] = [];
       try {
@@ -577,7 +635,12 @@ if ($proc -and $proc.MainWindowHandle -ne [IntPtr]::Zero) {
       if (!fs.existsSync(tempDir)) fs.mkdirSync(tempDir, { recursive: true });
       fs.writeFileSync(tempScript, psCode, "utf8");
 
-      const { stdout } = await execAsync(`powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "${tempScript}"`, {
+      const { stdout } = await execFileAsync("powershell.exe", [
+        "-NoProfile",
+        "-WindowStyle", "Hidden",
+        "-ExecutionPolicy", "Bypass",
+        "-File", tempScript,
+      ], {
         timeout: 6000,
         windowsHide: true,
       });

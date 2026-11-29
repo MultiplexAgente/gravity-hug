@@ -236,6 +236,7 @@ SUAS DIRETRIZES TÉCNICAS DE ANÁLISE:
         },
         body: JSON.stringify({
           model: "gpt-4o",
+          response_format: { type: "json_object" },
           messages: [
             {
               role: "user",
