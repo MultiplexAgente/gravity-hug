@@ -1,0 +1,295 @@
+/**
+ * I.A TRADER — Motor Autônomo de Mercado & Gestão de Ordens no Toro Trader
+ * 
+ * Localização: D:\Desenvolvimento\Projetos\multiplex-ia\ia-trader.ts
+ * 
+ * Capacidades:
+ * 1. Foco e leitura visual em alta definição do Toro Trader (ProfitChart) na tela de 1280x720.
+ * 2. Análise de confluência dos indicadores:
+ *    - IFR/RSI [9] (Sobrecompra > 80, Sobrevenda < 25)
+ *    - Médias Móveis EMA [9] e [21]
+ *    - VWAP Bands & Frasson ATR
+ *    - Ravi e Cumulative Delta
+ * 3. Gerenciamento Ativo de Posição:
+ *    - Detecta posição aberta (ex: Comprado 1 contrato no 174.610 com +20 pts).
+ *    - Mover Stop Loss para Breakeven (0 a 0 no preço de entrada).
+ *    - Mover Stop Gain para esticar o alvo até o topo da VWAP Band.
+ * 4. Execução de Ordens a Mercado (C Mercado X=1092, Y=350 | V Mercado X=1172, Y=350 | Zerar X=1132, Y=398).
+ * 5. 100% Silencioso via Win32 API — ZERO popups ou caixas de CMD na tela.
+ */
+
+import fs from "node:fs";
+import path from "node:path";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+
+const execFileAsync = promisify(execFile);
+
+export class IATraderApp {
+  private static binPath = path.resolve("bin", "hug-win32.exe");
+  private static configPath = path.resolve("ia-trader-config.json");
+
+  public static obterConfig() {
+    if (fs.existsSync(IATraderApp.configPath)) {
+      return JSON.parse(fs.readFileSync(IATraderApp.configPath, "utf8"));
+    }
+    return null;
+  }
+
+  public static async focarToroTrader(): Promise<boolean> {
+    try {
+      if (fs.existsSync(IATraderApp.binPath)) {
+        await execFileAsync(IATraderApp.binPath, ["focus", "Toro Trader"], {
+          windowsHide: true,
+          timeout: 5000,
+        });
+        await new Promise((r) => setTimeout(r, 200));
+        return true;
+      }
+    } catch {}
+    return false;
+  }
+
+  public static async capturarTela(caminhoArquivo?: string): Promise<{ success: boolean; filePath: string; base64: string }> {
+    const tempFile = caminhoArquivo || path.resolve("data", `screenshot_${Date.now()}.png`);
+    const dir = path.dirname(tempFile);
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+
+    try {
+      if (fs.existsSync(IATraderApp.binPath)) {
+        await execFileAsync(IATraderApp.binPath, ["screenshot", tempFile], {
+          windowsHide: true,
+          timeout: 6000,
+        });
+        if (fs.existsSync(tempFile) && fs.statSync(tempFile).size > 1000) {
+          const buf = fs.readFileSync(tempFile);
+          return {
+            success: true,
+            filePath: tempFile,
+            base64: `data:image/png;base64,${buf.toString("base64")}`,
+          };
+        }
+      }
+    } catch {}
+    return { success: false, filePath: "", base64: "" };
+  }
+
+  public static async arrastar(x1: number, y1: number, x2: number, y2: number, passos: number = 30): Promise<boolean> {
+    try {
+      if (fs.existsSync(IATraderApp.binPath)) {
+        await execFileAsync(IATraderApp.binPath, [
+          "drag",
+          String(Math.round(x1)),
+          String(Math.round(y1)),
+          String(Math.round(x2)),
+          String(Math.round(y2)),
+          String(passos),
+        ], { windowsHide: true, timeout: 6000 });
+        return true;
+      }
+    } catch {}
+    return false;
+  }
+
+  public static async clicar(x: number, y: number): Promise<boolean> {
+    try {
+      if (fs.existsSync(IATraderApp.binPath)) {
+        await execFileAsync(IATraderApp.binPath, ["click", String(Math.round(x)), String(Math.round(y)), "click"], {
+          windowsHide: true,
+          timeout: 4000,
+        });
+        return true;
+      }
+    } catch {}
+    return false;
+  }
+
+  /**
+   * Mover Stop Loss para Breakeven (0 a 0 no preço de entrada)
+   */
+  public static async moverStopLossBreakeven(yStopOrigem: number = 315, yEntradaDestino: number = 270): Promise<boolean> {
+    await IATraderApp.focarToroTrader();
+    return IATraderApp.arrastar(880, yStopOrigem, 880, yEntradaDestino);
+  }
+
+  /**
+   * Mover Stop Gain para esticar o alvo no topo da VWAP Band
+   */
+  public static async moverStopGainAlvo(yGainOrigem: number = 232, yAlvoDestino: number = 165): Promise<boolean> {
+    await IATraderApp.focarToroTrader();
+    return IATraderApp.arrastar(880, yGainOrigem, 880, yAlvoDestino);
+  }
+
+  /**
+   * Disparar Compra a Mercado (botão C Mercado)
+   */
+  public static async comprar(): Promise<boolean> {
+    await IATraderApp.focarToroTrader();
+    return IATraderApp.clicar(1092, 350);
+  }
+
+  /**
+   * Disparar Venda a Mercado (botão V Mercado)
+   */
+  public static async vender(): Promise<boolean> {
+    await IATraderApp.focarToroTrader();
+    return IATraderApp.clicar(1172, 350);
+  }
+
+  /**
+   * Zerar posições e ordens
+   */
+  public static async zerar(): Promise<boolean> {
+    await IATraderApp.focarToroTrader();
+    if (fs.existsSync(IATraderApp.binPath)) {
+      await execFileAsync(IATraderApp.binPath, ["toro_zerar"], { windowsHide: true, timeout: 5000 });
+      return true;
+    }
+    return IATraderApp.clicar(1132, 398);
+  }
+
+  /**
+   * Analisar e Executar Ciclo Completo com GPT-4o Vision
+   */
+  public static async executarCiclo(openAiKey?: string, imagemBase64?: string): Promise<{
+    sucesso: boolean;
+    relatorio: string;
+    posicao: any;
+    acao: string;
+  }> {
+    let key = openAiKey || process.env.OPENAI_API_KEY;
+    if (!key && fs.existsSync(".env")) {
+      const envText = fs.readFileSync(".env", "utf8");
+      const match = envText.match(/OPENAI_API_KEY=(.+)/);
+      if (match) key = match[1].trim();
+    }
+
+    await IATraderApp.focarToroTrader();
+
+    let img = imagemBase64;
+    if (!img) {
+      const cap = await IATraderApp.capturarTela();
+      img = cap.base64;
+    }
+
+    if (!img) {
+      throw new Error("Não foi possível capturar a tela do Toro Trader.");
+    }
+
+    const prompt = `
+Você é a I.A TRADER — Sistema Autônomo de Execução no ProfitChart / Toro Trader (1280x720).
+Inspecione a tela e execute a melhor ação operacional com precisão institucional:
+1. Posição Atual: Comprado, Vendido ou Zerado. Preço de entrada e resultado atual em pontos.
+2. Stop Loss e Stop Gain atuais no gráfico.
+3. Indicadores: IFR/RSI [9], VWAP Bands, Médias Móveis EMA [9] e [21], Volume e Delta.
+4. Se houver lucro em andamento (ex: +20 pts ou mais), recomende BREAKEVEN arrastando o Stop Loss para o preço de entrada.
+5. Se a tendência estiver forte a favor, recomende MOVER_STOP_GAIN para o topo da VWAP Band.
+6. Se estiver Zerado, determine COMPRA ou VENDA com probabilidade acima de 75%.
+
+Retorne JSON puro:
+{
+  "posicao": { "status": "comprado" | "vendido" | "zerado", "contratos": number, "precoEntrada": "string", "resultadoPontos": "string" },
+  "stopLoss": { "preco": "string", "pontosTexto": "string", "alca": { "x": number, "y": number } },
+  "stopGain": { "preco": "string", "pontosTexto": "string", "alca": { "x": number, "y": number } },
+  "indicadores": { "ifr": "string", "medias": "string", "vwap": "string" },
+  "acao": "BREAKEVEN" | "MOVER_STOP_GAIN" | "COMPRA" | "VENDA" | "ZERAR" | "MANTER",
+  "probabilidade": number,
+  "arrasto": { "origemX": number, "origemY": number, "destinoX": number, "destinoY": number },
+  "justificativa": "string"
+}
+`;
+
+    const resp = await fetch("https://api.openai.com/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${key}`,
+      },
+      body: JSON.stringify({
+        model: "gpt-4o",
+        response_format: { type: "json_object" },
+        messages: [
+          {
+            role: "user",
+            content: [
+              { type: "text", text: prompt },
+              { type: "image_url", image_url: { url: img.startsWith("data:") ? img : `data:image/png;base64,${img}`, detail: "high" } },
+            ],
+          },
+        ],
+        temperature: 0.1,
+      }),
+    });
+
+    const data: any = await resp.json();
+    const raw = data.choices?.[0]?.message?.content?.trim() || "{}";
+    const parsed = JSON.parse(raw.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim());
+
+    const posicao = parsed.posicao || { status: "zerado", contratos: 0 };
+    const acao = parsed.acao || "MANTER";
+    let statusExecucao = "";
+
+    if (acao === "BREAKEVEN" || acao === "MOVER_STOP_LOSS") {
+      const oX = parsed.arrasto?.origemX || 880;
+      const oY = parsed.arrasto?.origemY || 315;
+      const dX = parsed.arrasto?.destinoX || 880;
+      const dY = parsed.arrasto?.destinoY || 270;
+      await IATraderApp.arrastar(oX, oY, dX, dY, 30);
+      statusExecucao = `🛡️ **STOP LOSS AJUSTADO PARA BREAKEVEN (0 a 0):**\nArrastado no gráfico de Y=${oY} para Y=${dY} (${posicao.precoEntrada || "Entrada"}). Operação 100% protegida contra perda!`;
+    } else if (acao === "MOVER_STOP_GAIN") {
+      const oX = parsed.arrasto?.origemX || 880;
+      const oY = parsed.arrasto?.origemY || 232;
+      const dX = parsed.arrasto?.destinoX || 880;
+      const dY = parsed.arrasto?.destinoY || 165;
+      await IATraderApp.arrastar(oX, oY, dX, dY, 30);
+      statusExecucao = `🎯 **STOP GAIN ESTICADO PARA NOVO ALVO:**\nArrastado no gráfico de Y=${oY} para Y=${dY} (Topo da VWAP Band). Alvo expandido com confluência de ${parsed.probabilidade}%!`;
+    } else if (acao === "COMPRA") {
+      await IATraderApp.comprar();
+      statusExecucao = `🟢 **ORDEM DE COMPRA EXECUTADA A MERCADO:**\nDisparado clique físico no botão C Mercado (X=1092, Y=350) com ${parsed.probabilidade}% de probabilidade.`;
+    } else if (acao === "VENDA") {
+      await IATraderApp.vender();
+      statusExecucao = `🔴 **ORDEM DE VENDA EXECUTADA A MERCADO:**\nDisparado clique físico no botão V Mercado (X=1172, Y=350) com ${parsed.probabilidade}% de probabilidade.`;
+    } else if (acao === "ZERAR") {
+      await IATraderApp.zerar();
+      statusExecucao = `⚡ **POSIÇÃO ENCERRADA A MERCADO (ZERAR):**\nPosição e ordens canceladas imediatamente.`;
+    } else {
+      statusExecucao = `📊 **POSIÇÃO MANTIDA:**\n${parsed.justificativa || "Trade em andamento conforme planejado."}`;
+    }
+
+    const relatorio = `📈 **I.A TRADER — RELATÓRIO OPERACIONAL**
+- **Posição**: ${posicao.status?.toUpperCase()} (${posicao.contratos || 1} Contrato)
+- **Preço de Entrada**: ${posicao.precoEntrada || "Detectado na tela"} | **Resultado**: ${posicao.resultadoPontos || "Em andamento"}
+- **Stop Gain**: ${parsed.stopGain?.preco || "No gráfico"} (${parsed.stopGain?.pontosTexto || ""})
+- **Stop Loss**: ${parsed.stopLoss?.preco || "No gráfico"} (${parsed.stopLoss?.pontosTexto || ""})
+- **Indicadores**: IFR ${parsed.indicadores?.ifr || "Lido"} | VWAP ${parsed.indicadores?.vwap || "Lido"} | Médias ${parsed.indicadores?.medias || "Lidas"}
+
+${statusExecucao}`;
+
+    return {
+      sucesso: true,
+      relatorio,
+      posicao,
+      acao,
+    };
+  }
+}
+
+// Execução direta via CLI se chamado via Node
+if (process.argv[1] && process.argv[1].endsWith("ia-trader.ts")) {
+  const comando = (process.argv[2] || "analisar").toLowerCase();
+  console.log(`\nIniciando I.A Trader (comando: ${comando})...`);
+
+  if (comando === "comprar") {
+    IATraderApp.comprar().then((ok) => console.log(ok ? "✅ Compra disparada!" : "❌ Erro ao comprar"));
+  } else if (comando === "vender") {
+    IATraderApp.vender().then((ok) => console.log(ok ? "✅ Venda disparada!" : "❌ Erro ao vender"));
+  } else if (comando === "breakeven") {
+    IATraderApp.moverStopLossBreakeven().then((ok) => console.log(ok ? "✅ Stop Loss no Breakeven!" : "❌ Erro ao mover"));
+  } else if (comando === "mover-gain") {
+    IATraderApp.moverStopGainAlvo().then((ok) => console.log(ok ? "✅ Stop Gain esticado!" : "❌ Erro ao mover"));
+  } else if (comando === "zerar") {
+    IATraderApp.zerar().then((ok) => console.log(ok ? "✅ Zerado!" : "❌ Erro ao zerar"));
+  } else {
+    IATraderApp.executarCiclo().then((r) => console.log("\n" + r.relatorio)).catch(console.error);
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "nome": "I.A TRADER — CONFIGURAÇÕES DE OPERAÇÃO",
+  "ativo": {
+    "simbolo": "WINZ26",
+    "descricao": "Mini-Índice B3",
+    "timeframe": "5Min",
+    "contratosPadrao": 1
+  },
+  "plataforma": {
+    "software": "Toro Trader / ProfitChart Nelogica",
+    "resolucaoMonitor": "1280x720",
+    "coordenadasBotoes": {
+      "compraMercado": { "x": 1092, "y": 350, "botao": "C Mercado" },
+      "vendaMercado": { "x": 1172, "y": 350, "botao": "V Mercado" },
+      "zerar": { "x": 1132, "y": 398, "botao": "Zerar" },
+      "cancelarOrdensZerar": { "x": 1132, "y": 425, "botao": "Cancelar ordens + Zerar" },
+      "atalhoTecladoZerar": "Ctrl+Z"
+    }
+  },
+  "indicadores": {
+    "ifrRsi": {
+      "periodo": 9,
+      "sobrecompra": 80,
+      "sobrevenda": 25,
+      "exaustaoExtrema": 90
+    },
+    "mediasMoveis": {
+      "rapida": 9,
+      "lenta": 21,
+      "tipo": "Exponencial (EMA)",
+      "distanciamentoExaustaoPontos": 800
+    },
+    "vwapBands": {
+      "desvios": [1, 2, 3],
+      "frassonAtr": true,
+      "retornoAMedia": true
+    },
+    "ravi": {
+      "curto": 7,
+      "longo": 65,
+      "esticado": 1.80
+    },
+    "cumulativeDelta": {
+      "ativo": true
+    }
+  },
+  "gestaoRisco": {
+    "probabilidadeMinimaExecucao": 70,
+    "relacaoRiscoRetorno": "2:1",
+    "breakeven": {
+      "ativo": true,
+      "gatilhoPontos": 20,
+      "destino": "precoEntrada",
+      "regra": "Assim que a operação atingir +20 pontos de lucro, o Stop Loss é arrastado automaticamente para o Breakeven (0 a 0 no preço de entrada), anulando qualquer risco de perda financeira."
+    },
+    "stopGainDinamico": {
+      "ativo": true,
+      "esticarParaTopoVWAP": true,
+      "regra": "Se o preço estiver em forte fluxo a favor, arrasta o Stop Gain para o teto da banda superior da VWAP para maximizar o ganho."
+    },
+    "stopLossPadraoPontos": 200,
+    "takeProfitPadraoPontos": 400
+  },
+  "execucaoNativa": {
+    "binario": "bin/hug-win32.exe",
+    "ocultarCmd": true
+  }
+}
