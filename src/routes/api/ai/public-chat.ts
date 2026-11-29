@@ -504,6 +504,159 @@ export const Route = createFileRoute("/api/ai/public-chat")({
             });
           }
 
+          // 1.5 PRIORIDADE MÁXIMA LOCAL: Automação Direta no Toro Trader / ProfitChart & Análise de Tela
+          const isToroContext =
+            /(?:toro|profitchart|trader|trade|gr[áa]fico|simulador|replay|winz|wdo|mercado|mini[\s-]?[\xed\xec]ndice|d[óo]lar)/i.test(combinedMessage) ||
+            (Array.isArray(history) && history.some((h: any) => /(?:toro|profitchart|trader|trade|simulador|replay)/i.test(h.content || "")));
+
+          const querZerarToro = /(?:^|\b)(?:zer(?:e|ar)|fech(?:e|ar)\s+posi[çc][õo]es?|cancelar\s+ordens?|sair\s+do\s+trade)/i.test(combinedMessage);
+          const querAnaliseEDecisao = /(?:analis(?:e|ar)|indicador(?:es)?|probabilidade|com\s+base\s+na\s+an[áa]lise|decis[aã]o|avalie)/i.test(combinedMessage);
+          const querComprarToro = /(?:compr(?:e|ar)|abrir\s+compra|fa[çc]a\s+uma\s+compra|ordem\s+de\s+compra)/i.test(combinedMessage);
+          const querVenderToro = /(?:vend(?:a|er)|abrir\s+venda|fa[çc]a\s+uma\s+venda|ordem\s+de\s+venda)/i.test(combinedMessage);
+          const querMoverStopToro = /(?:mov(?:a|er)|ajust(?:e|ar))\s+(?:o\s+)?stop(?:\s+loss)?/i.test(combinedMessage);
+          const querMoverGainToro = /(?:mov(?:a|er)|ajust(?:e|ar))\s+(?:o\s+)?(?:gain|take\s+profit)/i.test(combinedMessage);
+          const querSimuladorOuOperar = /(?:simulador|replay|execute\s+opera|acesse\s+e\s+execute|est[áa]\s+aberto\s+no\s+pc|opere|operar\s+no\s+simulador|toro\s+trader|profitchart)/i.test(combinedMessage);
+
+          if (isToroContext || querSimuladorOuOperar) {
+            // Garante foco imediato e desminimização do Toro Trader sem nenhum prompt de comando (CMD)
+            await DesktopVisionAutomation.focarJanela("profitchart");
+
+            if (querZerarToro) {
+              const resZerar = await ToroTraderAutomation.zerarPosicao(openAiKey);
+              return Response.json({
+                ok: true,
+                reply: resZerar.mensagem,
+                transcription: audioTranscription || undefined,
+                modelUsed: "gpt-4o",
+                requestId: `comp_${Date.now().toString(36)}`,
+                conversationId: convId,
+                viaGateway: false,
+              });
+            }
+
+            if (querAnaliseEDecisao) {
+              const imgParaAnalise = (images && images.length > 0) ? images[0] : undefined;
+              const resAnalise = await FinancialMarketAnalyst.analisarGraficoNaTela({
+                ativo: "WINZ26 (Mini-Índice)",
+                imagemBase64: imgParaAnalise,
+                openAiKey,
+              });
+
+              let msgOrdem = "";
+              if (resAnalise.sucesso && resAnalise.setup.probabilidadeAcertoPercentual >= 60) {
+                if (resAnalise.setup.direcao === "COMPRA") {
+                  await ToroTraderAutomation.comprarMercado(openAiKey);
+                  msgOrdem = `\n\n🟢 **AÇÃO OPERACIONAL EXECUTADA NO TORO TRADER:**\nDisparei a ordem de **COMPRA A MERCADO** no botão **C Mercado** (X=1092, Y=350) com confluência calculada de **${resAnalise.setup.probabilidadeAcertoPercentual}%** de probabilidade. Posição aberta no simulador.`;
+                } else if (resAnalise.setup.direcao === "VENDA") {
+                  await ToroTraderAutomation.venderMercado(openAiKey);
+                  msgOrdem = `\n\n🔴 **AÇÃO OPERACIONAL EXECUTADA NO TORO TRADER:**\nDisparei a ordem de **VENDA A MERCADO** no botão **V Mercado** (X=1172, Y=350) com confluência calculada de **${resAnalise.setup.probabilidadeAcertoPercentual}%** de probabilidade. Posição aberta no simulador.`;
+                }
+              } else if (resAnalise.sucesso) {
+                msgOrdem = `\n\n⚠️ **SALVAGUARDA DE RISCO ATIVA:**\nA probabilidade calculada foi de **${resAnalise.setup.probabilidadeAcertoPercentual}%** (abaixo do limiar de segurança de 60%). Ordem não disparada automaticamente para preservar o capital.`;
+              }
+
+              const respostaFormatada = `📊 **ANÁLISE QUANTITATIVA DOS INDICADORES — TORO TRADER**
+- **Ativo**: ${resAnalise.setup.ativo}
+- **Preço Atual**: ${resAnalise.setup.precoAtualAproximado || "Identificado na tela"}
+- **Decisão Técnica**: ${resAnalise.setup.direcao === "COMPRA" ? "COMPRA 🟢" : resAnalise.setup.direcao === "VENDA" ? "VENDA 🔴" : "AGUARDAR 🟡"} (${resAnalise.setup.forcaRecomendacao})
+- **Probabilidade Matemática de Acerto**: **${resAnalise.setup.probabilidadeAcertoPercentual}%**
+
+📈 **LEITURA DOS INDICADORES NA TELA:**
+- **IFR / RSI**: ${resAnalise.indicadores.rsi?.estado?.toUpperCase() || "Lido"} ${resAnalise.indicadores.rsi?.divergencia ? "(Divergência detectada)" : ""}
+- **Médias Móveis**: ${resAnalise.indicadores.mediasMoveis?.tendencia?.toUpperCase() || "Lidas"} (${resAnalise.indicadores.mediasMoveis?.cruzamento || "Preço esticado em relação à EMA 9/21"})
+- **Suporte / Resistência**: Suporte em ${resAnalise.indicadores.suporteMaisProximo || "VWAP"} | Resistência em ${resAnalise.indicadores.resistenciaMaisProxima || "VWAP Band / ATR"}
+- **Volume & Delta**: Volume ${resAnalise.indicadores.volume} com Delta em confluência
+
+🎯 **PLANO DE TRADE & GESTÃO DE RISCO:**
+- **Ponto de Entrada**: ${resAnalise.setup.entradaSugerida || resAnalise.setup.precoAtualAproximado || "A mercado"}
+- **Stop Loss Técnico**: ${resAnalise.setup.stopLossSugerido || "Acima da máxima / além da banda"}
+- **Alvo 1 (Take Profit)**: ${resAnalise.setup.takeProfitAlvo1 || "Primeiro suporte"}
+- **Alvo 2 (Take Profit)**: ${resAnalise.setup.takeProfitAlvo2 || "Média móvel de retorno"}
+- **Relação Risco x Retorno**: ${resAnalise.setup.relacaoRiscoRetorno}
+
+📝 **DIAGNÓSTICO TÉCNICO:**
+${resAnalise.mensagemAnalise}${msgOrdem}`;
+
+              return Response.json({
+                ok: true,
+                reply: respostaFormatada,
+                transcription: audioTranscription || undefined,
+                modelUsed: "gpt-4o",
+                requestId: `comp_${Date.now().toString(36)}`,
+                conversationId: convId,
+                viaGateway: false,
+              });
+            }
+
+            if (querComprarToro) {
+              const resCompra = await ToroTraderAutomation.comprarMercado(openAiKey);
+              return Response.json({
+                ok: true,
+                reply: resCompra.mensagem,
+                transcription: audioTranscription || undefined,
+                modelUsed: "gpt-4o",
+                requestId: `comp_${Date.now().toString(36)}`,
+                conversationId: convId,
+                viaGateway: false,
+              });
+            }
+
+            if (querVenderToro) {
+              const resVenda = await ToroTraderAutomation.venderMercado(openAiKey);
+              return Response.json({
+                ok: true,
+                reply: resVenda.mensagem,
+                transcription: audioTranscription || undefined,
+                modelUsed: "gpt-4o",
+                requestId: `comp_${Date.now().toString(36)}`,
+                conversationId: convId,
+                viaGateway: false,
+              });
+            }
+
+            if (querMoverStopToro) {
+              const resStop = await ToroTraderAutomation.moverStopLossOuGain({ tipo: "loss", openAiKey });
+              return Response.json({
+                ok: true,
+                reply: resStop.mensagem,
+                transcription: audioTranscription || undefined,
+                modelUsed: "gpt-4o",
+                requestId: `comp_${Date.now().toString(36)}`,
+                conversationId: convId,
+                viaGateway: false,
+              });
+            }
+
+            if (querMoverGainToro) {
+              const resGain = await ToroTraderAutomation.moverStopLossOuGain({ tipo: "gain", openAiKey });
+              return Response.json({
+                ok: true,
+                reply: resGain.mensagem,
+                transcription: audioTranscription || undefined,
+                modelUsed: "gpt-4o",
+                requestId: `comp_${Date.now().toString(36)}`,
+                conversationId: convId,
+                viaGateway: false,
+              });
+            }
+
+            if (querSimuladorOuOperar) {
+              const resSim = await ToroTraderAutomation.executarOperacaoSimulador({
+                direcao: "COMPRA",
+                openAiKey,
+              });
+              return Response.json({
+                ok: true,
+                reply: resSim.mensagem,
+                transcription: audioTranscription || undefined,
+                modelUsed: "gpt-4o",
+                requestId: `comp_${Date.now().toString(36)}`,
+                conversationId: convId,
+                viaGateway: false,
+              });
+            }
+          }
+
           // 2. TENTATIVA VIA HUG IA CORE GATEWAY HTTP
           const coreUrl =
             process.env.HUG_CORE_GATEWAY_URL ||
@@ -1327,167 +1480,7 @@ export const Route = createFileRoute("/api/ai/public-chat")({
                   }
                 }
 
-                // 4.0 Comandos diretos de negociação / simulador no Toro Trader / ProfitChart
-                const isToroContext =
-                  /(?:toro|profitchart|trader|trade|gr[áa]fico|simulador|replay|winz|wdo|mercado|mini[\s-]?[\xed\xec]ndice|d[óo]lar)/i.test(combinedMessage) ||
-                  (Array.isArray(body.history) && body.history.some((h: any) => /(?:toro|profitchart|trader|trade|simulador|replay)/i.test(h.content || "")));
 
-                const querZerarToro = /(?:^|\b)(?:zer(?:e|ar)|fech(?:e|ar)\s+posi[çc][õo]es?|cancelar\s+ordens?|sair\s+do\s+trade)/i.test(combinedMessage);
-                const querAnaliseEDecisao = /(?:analis(?:e|ar)|indicador(?:es)?|probabilidade|com\s+base\s+na\s+an[áa]lise|decis[aã]o|avalie)/i.test(combinedMessage);
-                const querComprarToro = /(?:compr(?:e|ar)|abrir\s+compra|fa[çc]a\s+uma\s+compra|ordem\s+de\s+compra)/i.test(combinedMessage);
-                const querVenderToro = /(?:vend(?:a|er)|abrir\s+venda|fa[çc]a\s+uma\s+venda|ordem\s+de\s+venda)/i.test(combinedMessage);
-                const querMoverStopToro = /(?:mov(?:a|er)|ajust(?:e|ar))\s+(?:o\s+)?stop(?:\s+loss)?/i.test(combinedMessage);
-                const querMoverGainToro = /(?:mov(?:a|er)|ajust(?:e|ar))\s+(?:o\s+)?(?:gain|take\s+profit)/i.test(combinedMessage);
-                const querSimuladorOuOperar = /(?:simulador|replay|execute\s+opera|acesse\s+e\s+execute|est[áa]\s+aberto\s+no\s+pc|opere|operar\s+no\s+simulador|toro\s+trader|profitchart)/i.test(combinedMessage);
-
-                if (isToroContext || querSimuladorOuOperar) {
-                  if (querZerarToro) {
-                    const resZerar = await ToroTraderAutomation.zerarPosicao(openAiKey);
-                    return Response.json({
-                      ok: true,
-                      reply: resZerar.mensagem,
-                      transcription: audioTranscription || undefined,
-                      modelUsed: "gpt-4o",
-                      requestId: `comp_${Date.now().toString(36)}`,
-                      conversationId: convId,
-                      viaGateway: false,
-                    });
-                  }
-
-                  // 4.1 Análise técnica dos indicadores na tela + cálculo de probabilidade + execução de trade
-                  if (querAnaliseEDecisao) {
-                    await DesktopVisionAutomation.focarJanela("profitchart");
-                    const imgParaAnalise = (images && images.length > 0) ? images[0] : undefined;
-
-                    const resAnalise = await FinancialMarketAnalyst.analisarGraficoNaTela({
-                      ativo: "WINZ26 (Mini-Índice)",
-                      imagemBase64: imgParaAnalise,
-                      openAiKey,
-                    });
-
-                    let msgOrdem = "";
-                    if (resAnalise.sucesso && resAnalise.setup.probabilidadeAcertoPercentual >= 60) {
-                      if (resAnalise.setup.direcao === "COMPRA") {
-                        await ToroTraderAutomation.comprarMercado(openAiKey);
-                        msgOrdem = `\n\n🟢 **AÇÃO OPERACIONAL EXECUTADA NO TORO TRADER:**\nDisparei a ordem de **COMPRA A MERCADO** no botão **C Mercado** (X=1092, Y=350) com confluência calculada de **${resAnalise.setup.probabilidadeAcertoPercentual}%** de probabilidade. Posição aberta no simulador.`;
-                      } else if (resAnalise.setup.direcao === "VENDA") {
-                        await ToroTraderAutomation.venderMercado(openAiKey);
-                        msgOrdem = `\n\n🔴 **AÇÃO OPERACIONAL EXECUTADA NO TORO TRADER:**\nDisparei a ordem de **VENDA A MERCADO** no botão **V Mercado** (X=1172, Y=350) com confluência calculada de **${resAnalise.setup.probabilidadeAcertoPercentual}%** de probabilidade. Posição aberta no simulador.`;
-                      }
-                    } else if (resAnalise.sucesso) {
-                      msgOrdem = `\n\n⚠️ **SALVAGUARDA DE RISCO ATIVA:**\nA probabilidade calculada foi de **${resAnalise.setup.probabilidadeAcertoPercentual}%** (abaixo do limiar de segurança de 60%). Ordem não disparada automaticamente para preservar o capital.`;
-                    }
-
-                    const respostaFormatada = `📊 **ANÁLISE QUANTITATIVA DOS INDICADORES — TORO TRADER**
-- **Ativo**: ${resAnalise.setup.ativo}
-- **Preço Atual**: ${resAnalise.setup.precoAtualAproximado || "Identificado na tela"}
-- **Decisão Técnica**: ${resAnalise.setup.direcao === "COMPRA" ? "COMPRA 🟢" : resAnalise.setup.direcao === "VENDA" ? "VENDA 🔴" : "AGUARDAR 🟡"} (${resAnalise.setup.forcaRecomendacao})
-- **Probabilidade Matemática de Acerto**: **${resAnalise.setup.probabilidadeAcertoPercentual}%**
-
-📈 **LEITURA DOS INDICADORES NA TELA:**
-- **IFR / RSI**: ${resAnalise.indicadores.rsi?.estado?.toUpperCase() || "Lido"} ${resAnalise.indicadores.rsi?.divergencia ? "(Divergência detectada)" : ""}
-- **Médias Móveis**: ${resAnalise.indicadores.mediasMoveis?.tendencia?.toUpperCase() || "Lidas"} (${resAnalise.indicadores.mediasMoveis?.cruzamento || "Preço esticado em relação à EMA 9/21"})
-- **Suporte / Resistência**: Suporte em ${resAnalise.indicadores.suporteMaisProximo || "VWAP"} | Resistência em ${resAnalise.indicadores.resistenciaMaisProxima || "VWAP Band / ATR"}
-- **Volume & Delta**: Volume ${resAnalise.indicadores.volume} com Delta em confluência
-
-🎯 **PLANO DE TRADE & GESTÃO DE RISCO:**
-- **Ponto de Entrada**: ${resAnalise.setup.entradaSugerida || resAnalise.setup.precoAtualAproximado || "A mercado"}
-- **Stop Loss Técnico**: ${resAnalise.setup.stopLossSugerido || "Acima da máxima / além da banda"}
-- **Alvo 1 (Take Profit)**: ${resAnalise.setup.takeProfitAlvo1 || "Primeiro suporte"}
-- **Alvo 2 (Take Profit)**: ${resAnalise.setup.takeProfitAlvo2 || "Média móvel de retorno"}
-- **Relação Risco x Retorno**: ${resAnalise.setup.relacaoRiscoRetorno}
-
-📝 **DIAGNÓSTICO TÉCNICO:**
-${resAnalise.mensagemAnalise}${msgOrdem}`;
-
-                    return Response.json({
-                      ok: true,
-                      reply: respostaFormatada,
-                      transcription: audioTranscription || undefined,
-                      modelUsed: "gpt-4o",
-                      requestId: `comp_${Date.now().toString(36)}`,
-                      conversationId: convId,
-                      viaGateway: false,
-                    });
-                  }
-
-                  if (querComprarToro) {
-                    const resCompra = await ToroTraderAutomation.comprarMercado(openAiKey);
-                    return Response.json({
-                      ok: true,
-                      reply: resCompra.mensagem,
-                      transcription: audioTranscription || undefined,
-                      modelUsed: "gpt-4o",
-                      requestId: `comp_${Date.now().toString(36)}`,
-                      conversationId: convId,
-                      viaGateway: false,
-                    });
-                  }
-
-                  if (querVenderToro) {
-                    const resVenda = await ToroTraderAutomation.venderMercado(openAiKey);
-                    return Response.json({
-                      ok: true,
-                      reply: resVenda.mensagem,
-                      transcription: audioTranscription || undefined,
-                      modelUsed: "gpt-4o",
-                      requestId: `comp_${Date.now().toString(36)}`,
-                      conversationId: convId,
-                      viaGateway: false,
-                    });
-                  }
-
-                  if (querMoverStopToro) {
-                    const resStop = await ToroTraderAutomation.moverStopLossOuGain({ tipo: "loss", openAiKey });
-                    return Response.json({
-                      ok: true,
-                      reply: resStop.mensagem,
-                      transcription: audioTranscription || undefined,
-                      modelUsed: "gpt-4o",
-                      requestId: `comp_${Date.now().toString(36)}`,
-                      conversationId: convId,
-                      viaGateway: false,
-                    });
-                  }
-
-                  if (querMoverGainToro) {
-                    const resGain = await ToroTraderAutomation.moverStopLossOuGain({ tipo: "gain", openAiKey });
-                    return Response.json({
-                      ok: true,
-                      reply: resGain.mensagem,
-                      transcription: audioTranscription || undefined,
-                      modelUsed: "gpt-4o",
-                      requestId: `comp_${Date.now().toString(36)}`,
-                      conversationId: convId,
-                      viaGateway: false,
-                    });
-                  }
-
-                  if (querSimuladorOuOperar) {
-                    const resSim = await ToroTraderAutomation.executarOperacaoSimulador({
-                      direcao: "COMPRA",
-                      openAiKey,
-                    });
-                    return Response.json({
-                      ok: true,
-                      reply: resSim.mensagem,
-                      attachments: resSim.screenshotBase64
-                        ? [
-                            {
-                              name: `Toro_Trader_${Date.now()}.png`,
-                              type: "image/png",
-                              dataUrl: resSim.screenshotBase64,
-                            },
-                          ]
-                        : undefined,
-                      transcription: audioTranscription || undefined,
-                      modelUsed: "gpt-4o",
-                      requestId: `comp_${Date.now().toString(36)}`,
-                      conversationId: convId,
-                      viaGateway: false,
-                    });
-                  }
-                }
 
                 if (querAbrirPastaOuArquivo || prometeuAbrir) {
                   let termoAlvo = "";
