@@ -221,13 +221,13 @@ IDENTIFIQUE NA TELA:
    - VWAP Bands: Linha central, Banda superior e Banda inferior.
    - Frasson ATR e Ravi.
    - Médias Móveis: Distanciamento do preço em relação à EMA 9 e 21.
-5. DECISÃO DE EXECUÇÃO DE ALTA PROBABILIDADE (> 85%):
+5. DECISÃO DE EXECUÇÃO DE ALTA PROBABILIDADE (> 75%):
    - Se já estiver posicionado com ganho (ex: +20 pts ou mais):
      • BREAKEVEN / MOVER_STOP_LOSS: Proteger a operação no 0 a 0 (preço de entrada) para anular o risco de perda.
-     • MOVER_STOP_GAIN: Esticar o alvo para o teto da VWAP Band ou nível de máxima se o fluxo for favorável (probabilidade > 85%).
+     • MOVER_STOP_GAIN: Esticar o alvo para o teto da VWAP Band ou nível de máxima se o fluxo for favorável (probabilidade > 75%).
    - Se estiver Zerado:
-     • COMPRA_MERCADO (se suporte/IFR sobrevendido < 25 ou confluência de médias/banda inferior com probabilidade calculada >= 85%).
-     • VENDA_MERCADO (se resistência/IFR sobrecomprado > 80 ou topo de bandas com probabilidade calculada >= 85%).
+     • COMPRA_MERCADO (se suporte/IFR sobrevendido < 25 ou confluência de médias/banda inferior com probabilidade calculada >= 75%).
+     • VENDA_MERCADO (se resistência/IFR sobrecomprado > 80 ou topo de bandas com probabilidade calculada >= 75%).
    - Se houver reversão contrária agressiva:
      • ZERAR para encerrar a mercado imediatamente.
 
@@ -335,16 +335,16 @@ Retorne EXCLUSIVAMENTE formato JSON puro:
         await IATrader.arrastarOrdem(origemX, origemY, destinoX, destinoY, 30);
         msgExecucao = `🎯 **STOP GAIN ESTICADO / BUSCA DE ALVO EXPANDIDO:**\nArrastado no gráfico de Y=${origemY} para Y=${destinoY} (${acaoRecomendada.novoPrecoAlvo || "Topo da Banda VWAP"}). Alvo maximizado com probabilidade calculada de ${acaoRecomendada.probabilidadeAcerto}%!`;
       } else if (acaoRecomendada.tipo === "COMPRA_MERCADO") {
-        if (acaoRecomendada.probabilidadeAcerto <= 85) {
-          msgExecucao = `⏸️ **OPERAÇÃO NÃO EXECUTADA (FILTRO DE 85%):**\nProbabilidade calculada de ${acaoRecomendada.probabilidadeAcerto}% não atingiu o critério mínimo obrigatório (> 85%). Permanece em observação.\nFundamento: ${acaoRecomendada.justificativa}`;
+        if (acaoRecomendada.probabilidadeAcerto <= 75) {
+          msgExecucao = `⏸️ **OPERAÇÃO NÃO EXECUTADA (FILTRO DE 75%):**\nProbabilidade calculada de ${acaoRecomendada.probabilidadeAcerto}% não atingiu o critério mínimo obrigatório (> 75%). Permanece em observação.\nFundamento: ${acaoRecomendada.justificativa}`;
         } else {
           const binPath = path.resolve("bin", "hug-win32.exe");
           await execFileAsync(binPath, ["toro_compra"], { windowsHide: true, timeout: 6000 });
           msgExecucao = `🟢 **ORDEM DE COMPRA EXECUTADA A MERCADO:**\nDisparado clique físico no botão **C Mercado** com ${acaoRecomendada.probabilidadeAcerto}% de probabilidade de acerto.\nFundamento: ${acaoRecomendada.justificativa}`;
         }
       } else if (acaoRecomendada.tipo === "VENDA_MERCADO") {
-        if (acaoRecomendada.probabilidadeAcerto <= 85) {
-          msgExecucao = `⏸️ **OPERAÇÃO NÃO EXECUTADA (FILTRO DE 85%):**\nProbabilidade calculada de ${acaoRecomendada.probabilidadeAcerto}% não atingiu o critério mínimo obrigatório (> 85%). Permanece em observação.\nFundamento: ${acaoRecomendada.justificativa}`;
+        if (acaoRecomendada.probabilidadeAcerto <= 75) {
+          msgExecucao = `⏸️ **OPERAÇÃO NÃO EXECUTADA (FILTRO DE 75%):**\nProbabilidade calculada de ${acaoRecomendada.probabilidadeAcerto}% não atingiu o critério mínimo obrigatório (> 75%). Permanece em observação.\nFundamento: ${acaoRecomendada.justificativa}`;
         } else {
           const binPath = path.resolve("bin", "hug-win32.exe");
           await execFileAsync(binPath, ["toro_venda"], { windowsHide: true, timeout: 6000 });
